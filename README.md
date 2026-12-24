@@ -23,6 +23,17 @@
   </picture>
 </p>
 
+OpenDock is a floating dock for the bottom or side of your screen. It holds your apps and folders
+like Apple's Dock, plus small live widgets for things like the weather, your next meeting, or
+what's playing. Keep it beside Apple's Dock, or have it hide Apple's while it runs.
+
+- **See things at a glance.** 17 built-in widgets, and you can write your own in JavaScript.
+- **Switch layouts.** Keep one dock for work and one for home, and change with a shortcut, a swipe,
+  or a Focus mode.
+- **Feel at home.** Magnification, folders, the Trash, and minimized windows work the way you're
+  used to.
+- **Free and open source.** MIT licensed, with no account to create.
+
 ## Install
 
 OpenDock is an early preview for macOS 15 or later, on Apple silicon and Intel.
@@ -40,10 +51,6 @@ To check first that the zip was built by this repo's CI, run
 `gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
 (see [Releasing](RELEASING.md#verifying-a-download)).
 
-OpenDock is a floating dock panel at the bottom or side of your screen. It holds apps, folders,
-spacers, and small live widgets. It runs as a menu bar app and does not replace Apple's
-Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired by [Dockset](https://dockset.app).
-
 ## Features
 
 <table>
@@ -56,6 +63,9 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
     <td>Widgets grow too, more gently, and slide out of the way.</td>
   </tr>
 </table>
+
+<details>
+<summary><b>All features</b></summary>
 
 - Floating dock at the bottom, left, or right of the screen, on the display you choose
 - Liquid Glass on macOS 26 and later, with Frosted or Solid materials as alternatives
@@ -104,6 +114,8 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 - A short welcome window on first launch, which can switch the starter apps for the ones
   in Apple's Dock
 
+</details>
+
 ## Widgets
 
 <p align="center">
@@ -113,6 +125,13 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 
 Widgets are small live tiles that sit in the dock next to your apps. Click one to open a
 popover with more detail. Each widget has its own options in Settings > Dock Items.
+
+Built in: Clock, Calendar, Weather, Reminders, Now Playing, Stocks, Battery, System Activity,
+Network, Focus Timer, Countdown, Stopwatch, Alarm, Time Progress, Sticky Note, Shortcuts, and
+AirDrop.
+
+<details>
+<summary><b>All widgets and their options</b></summary>
 
 | Widget | In the dock | Click for | Options |
 | --- | --- | --- | --- |
@@ -134,6 +153,11 @@ popover with more detail. Each widget has its own options in Settings > Dock Ite
 | Shortcuts | A shortcut's icon and name; click to run it without the Shortcuts app coming to the front | The shortcut's last result, the ones run lately, and every shortcut on the Mac, each a click away, with a menu to put one in the tile or edit it in Shortcuts | Which shortcut, icon, color, show name |
 | AirDrop | The AirDrop icon; drop files, folders, or links on it to send them, and the AirDrop sheet lists the devices nearby | The AirDrop window in Finder | Show the name |
 | Scripted Widget | Whatever a small JavaScript file in your Widgets folder describes: text, numbers, rings, bars, icons, and sparklines, redrawn on the schedule the script asks for, and able to fetch declared hosts and remember state | Nothing yet | Which widget to run, plus the settings its manifest declares |
+
+</details>
+
+<details>
+<summary><b>Permissions and where widget data comes from</b></summary>
 
 The Calendar widget asks for calendar access when it first appears (on a fresh install,
 once the welcome window is closed), and the Reminders widget asks for reminders access the
@@ -174,15 +198,22 @@ remove it again. `Examples/Widgets/hello` only draws, `open-meteo` fetches a for
 `tally` keeps a counter. [docs/scripted-widgets.md](docs/scripted-widgets.md) is the format
 and the API. This is an early preview: scripts can't react to clicks yet.
 
+</details>
+
 ## Window management
 
 Right-click a running app in the dock to list its open windows, like Apple's Dock: the
 current one is checked, minimized ones have a diamond, and choosing one brings it to the
 front. With "Click the active app's icon to minimize its windows" on (Settings > General >
 Behavior), clicking the icon of the app you're using minimizes its windows, and clicking it
-again restores them.
+again restores them. This needs Accessibility access, which OpenDock asks for only when you use
+it.
 
-Both need Accessibility access (as do app badges and minimized windows in the dock), because
+<details>
+<summary><b>Permissions and minimized windows</b></summary>
+
+The window list and click-to-minimize need Accessibility access (as do app badges and minimized
+windows in the dock), because
 macOS only lets apps see and arrange other apps' windows through the Accessibility API.
 OpenDock doesn't ask at launch. It asks when you turn on click-to-minimize, badges, or
 minimized windows, or choose "Allow Access to Windows…" in an app's menu, and Settings >
@@ -203,13 +234,18 @@ asks for Screen Recording on its own; Settings > Dock Items explains it and offe
 prompt. Without that permission, the item is the app's icon with a small window glyph.
 Nothing is recorded or saved. Allowing Screen Recording may need a restart of OpenDock.
 
+</details>
+
 ## Focus modes
 
 In Settings > Profiles > Focus, pick a profile for each Focus mode (Work, Sleep, Do Not
 Disturb, and any you've made). When that Focus turns on, the dock switches to the profile;
-"Don't change" leaves the dock alone.
+"Don't change" leaves the dock alone. This needs Full Disk Access.
 When Focus turns off, the dock goes back to the profile it showed before, or stays, as you
 choose. If you switch profiles yourself while a Focus is on, that choice stands.
+
+<details>
+<summary><b>Why this needs Full Disk Access</b></summary>
 
 macOS doesn't offer apps a way to ask which Focus is on, so OpenDock reads it from the
 Focus database in `~/Library/DoNotDisturb/DB`, which macOS protects: reading it needs
@@ -217,6 +253,8 @@ Full Disk Access. The Focus section explains this and opens System Settings > Pr
 Security > Full Disk Access for you; after allowing OpenDock there, quit and reopen it.
 OpenDock only reads your Focus settings and never changes them. Without access, profiles
 work as before and Focus modes just don't switch them.
+
+</details>
 
 ## Build and run
 
@@ -313,7 +351,8 @@ struct HelloTile: View {
 }
 ```
 
-Guidelines:
+<details>
+<summary><b>Guidelines for built-in widgets</b></summary>
 
 - Wrap the content in `WidgetTile` and use `WidgetPrimaryText` and `WidgetSecondaryText`
   so the tile scales with the icon-size setting (`\.dockIconSize`). Size anything else
@@ -335,6 +374,8 @@ Guidelines:
   and `choiceBinding` give you bindings that read through the schema and persist each
   change; `WidgetTextSetting` is a text field that saves on submit rather than on every
   keystroke, and `WidgetCaption` is the footnote under a control.
+
+</details>
 
 Then add a target under `Sources/Widgets/` in `Package.swift`, add it as a dependency of
 `BuiltInWidgets`, and append it to `BuiltInWidgets.all`. That registers it at launch,
@@ -360,4 +401,4 @@ in [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). OpenDock is inspired by [Dockset](https://dockset.app).

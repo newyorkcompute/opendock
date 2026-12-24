@@ -235,6 +235,7 @@ let package = Package(
             name: "WidgetTests",
             dependencies: [
                 "DockCore", "DockWidgetKit", "BuiltInWidgets", "BatteryWidget", "CalendarWidget", "TimerWidgets",
+                "ScriptedWidgets", "ScriptedWidgetRuntime",
             ],
             swiftSettings: baseSettings
         ),
@@ -243,6 +244,12 @@ let package = Package(
         .testTarget(
             name: "ScriptedWidgetTests",
             dependencies: ["DockCore", "ScriptedWidgetRuntime"],
+            swiftSettings: baseSettings
+        ),
+        /// The dock panel's models. Its windows and views need a screen, so they have no tests.
+        .testTarget(
+            name: "DockShellTests",
+            dependencies: ["DockCore", "DockShell"],
             swiftSettings: baseSettings
         ),
     ]

@@ -60,12 +60,16 @@ public enum CountdownWidget: DockWidget {
     /// The countdowns of the active profile notify when they reach zero, whether or not
     /// their tiles are drawn.
     public static func placementsChanged(_ placements: WidgetPlacements) {
-        TimerSessions.shared.syncCountdowns(
-            placements.active.compactMap { placement in
-                let settings = CountdownSettings(instance: placement.instance)
-                guard settings.notify, let target = settings.target else { return nil }
-                return TimerSessions.CountdownRequest(id: placement.id, target: target, label: settings.label)
-            })
+        TimerSessions.shared.syncCountdowns(requests(for: placements))
+    }
+
+    /// The countdowns that have a date and want a notification.
+    static func requests(for placements: WidgetPlacements) -> [TimerSessions.CountdownRequest] {
+        placements.active.compactMap { placement in
+            let settings = CountdownSettings(instance: placement.instance)
+            guard settings.notify, let target = settings.target else { return nil }
+            return TimerSessions.CountdownRequest(id: placement.id, target: target, label: settings.label)
+        }
     }
 }
 
@@ -120,17 +124,21 @@ public enum AlarmWidget: DockWidget {
     /// drawn (the dock may be hidden); the rest are cleared. The permission prompt waits
     /// for the welcome window, like every widget's.
     public static func placementsChanged(_ placements: WidgetPlacements) {
-        TimerSessions.shared.syncAlarms(
-            placements.active.compactMap { placement in
-                let settings = AlarmSettings(instance: placement.instance)
-                guard settings.isEnabled else { return nil }
-                return TimerSessions.AlarmRequest(
-                    id: placement.id, schedule: settings.schedule, label: settings.label, sound: settings.sound
-                ) {
-                    // A one-off alarm that has rung and been stopped turns itself off.
-                    placement.updater.set(AlarmSettings.enabled.name, to: "false", in: placement.instance)
-                }
-            }, mayPrompt: placements.mayRequestAccess)
+        TimerSessions.shared.syncAlarms(requests(for: placements), mayPrompt: placements.mayRequestAccess)
+    }
+
+    /// The alarms that are turned on.
+    static func requests(for placements: WidgetPlacements) -> [TimerSessions.AlarmRequest] {
+        placements.active.compactMap { placement in
+            let settings = AlarmSettings(instance: placement.instance)
+            guard settings.isEnabled else { return nil }
+            return TimerSessions.AlarmRequest(
+                id: placement.id, schedule: settings.schedule, label: settings.label, sound: settings.sound
+            ) {
+                // A one-off alarm that has rung and been stopped turns itself off.
+                placement.updater.set(AlarmSettings.enabled.name, to: "false", in: placement.instance)
+            }
+        }
     }
 }
 
