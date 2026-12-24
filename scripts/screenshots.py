@@ -3,12 +3,15 @@
 
     scripts/screenshots.py [--app build/OpenDock.app] [--out build/screenshots]
 
-Starts the app with sample layouts and captures the bottom of the screen: stills of each
-layout, and frames of the pointer moving along the dock for the magnification GIF. CI runs
-it and keeps the pictures as an artifact, from a clean Mac with nobody's data on it.
+Starts the app with sample layouts over a plain backdrop and captures the strip of the screen
+the dock is in: stills of each layout, and frames of the pointer moving along the dock for
+the magnification GIF. CI runs it and keeps the pictures as an artifact; run it on a Mac with
+a Retina display for pictures sharp enough to publish.
 
-The app gets a temporary home folder, so your own layout isn't touched, but Apple's Dock is
-hidden and the pointer moves while this runs.
+The app gets a temporary home folder and the layouts use no calendars, reminders, or
+location, so your own layout isn't touched and none of your data is in the pictures. Quit your own
+OpenDock first, and leave the pointer alone while it runs, for about two minutes. The program
+you run it from needs Screen Recording and Accessibility access.
 """
 
 import argparse
@@ -59,10 +62,10 @@ def layouts(home):
     return {
         "dock": apps + [
             divider(),
-            widget("calendar", showNextEvent="false"),
             weather,
             widget("clock"),
-            widget("systemactivity", showDisk="false"),
+            widget("stocks", symbols="AAPL", style="single"),
+            widget("focustimer"),
         ] + end,
         "widgets-live": [
             weather,
@@ -86,7 +89,7 @@ def write_layout(home, items):
         "version": 2,
         "profiles": [profile],
         "activeProfileID": profile["id"],
-        "settings": {"hideAppleDock": True, "iconSize": 56},
+        "settings": {"iconSize": 56},
         "hasSeenWelcome": True,
     }
     folder = home / "Library/Application Support/OpenDock"
@@ -111,40 +114,42 @@ def main():
             command = [str(helper), *map(str, arguments)]
             return subprocess.run(command, check=True, capture_output=True, text=True).stdout
 
-        width, height, scale = map(int, run_helper("retina").split())
+        x, y, width, height, scale = map(int, run_helper("display").split())
         print(f"display: {width}x{height} at {scale}x")
-        strip = f"0,{height - STRIP},{width},{STRIP}"
+        bottom = y + height
+        strip = f"{x},{bottom - STRIP},{width},{STRIP}"
 
-        def capture(name, region=strip):
+        def capture(name):
             path = options.out / f"{name}.png"
-            subprocess.run(["screencapture", "-x", "-C", "-R", region, str(path)], check=True)
+            subprocess.run(["screencapture", "-x", "-C", "-R", strip, str(path)], check=True)
 
-        for name, items in layouts(home).items():
-            write_layout(home, items)
-            run_helper("move", width / 2, height / 3)
-            # Foundation reads this instead of the account's home folder.
-            process = subprocess.Popen(
-                [str(options.app / "Contents/MacOS/OpenDock")],
-                env={**os.environ, "CFFIXED_USER_HOME": str(home)})
-            try:
-                # Long enough for forecasts, quotes, and a minute's sparkline to begin.
-                time.sleep(25)
-                if process.poll() is not None:
-                    raise SystemExit(f"OpenDock exited with status {process.returncode}")
-                capture(name)
-                capture(f"{name}-screen", f"0,0,{width},{height}")
-                if name == "dock":
-                    (options.out / "sweep").mkdir(exist_ok=True)
-                    for frame in range(SWEEP_FRAMES):
-                        x = width * (0.1 + 0.8 * frame / (SWEEP_FRAMES - 1))
-                        run_helper("move", x, height - 45)
-                        time.sleep(0.12)
-                        capture(f"sweep/{frame:02}")
-            finally:
-                # SIGTERM quits it normally, which puts Apple's Dock settings back.
-                process.terminate()
-                process.wait(timeout=10)
-            print(f"captured {name}")
+        backdrop = subprocess.Popen([str(helper), "backdrop"])
+        try:
+            for name, items in layouts(home).items():
+                write_layout(home, items)
+                run_helper("move", x + width / 2, y + height / 3)
+                process = subprocess.Popen(
+                    [str(options.app / "Contents/MacOS/OpenDock"), "-AppleInterfaceStyle", "Dark"],
+                    # Foundation reads this instead of the account's home folder.
+                    env={**os.environ, "CFFIXED_USER_HOME": str(home)})
+                try:
+                    # Long enough for forecasts, quotes, and a minute's sparkline to begin.
+                    time.sleep(25)
+                    if process.poll() is not None:
+                        raise SystemExit(f"OpenDock exited with status {process.returncode}")
+                    capture(name)
+                    if name == "dock":
+                        (options.out / "sweep").mkdir(exist_ok=True)
+                        for frame in range(SWEEP_FRAMES):
+                            run_helper("move", x + width * (0.1 + 0.8 * frame / (SWEEP_FRAMES - 1)), bottom - 45)
+                            time.sleep(0.12)
+                            capture(f"sweep/{frame:02}")
+                finally:
+                    process.terminate()
+                    process.wait(timeout=10)
+                print(f"captured {name}")
+        finally:
+            backdrop.terminate()
 
 
 if __name__ == "__main__":

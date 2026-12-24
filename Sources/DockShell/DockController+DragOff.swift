@@ -28,7 +28,7 @@ extension DockController {
         guard dragOffOverlay == nil else { return }
         let overlay = DragOffOverlayPanel(
             screen: screen, collectionBehavior: panel.collectionBehavior, controller: self)
-        overlay.state.iconSize = store.settings.iconSize
+        overlay.state.iconSize = fittedSettings.iconSize
         overlay.order(.below, relativeTo: panel.windowNumber)
         dragOffOverlay = overlay
     }
@@ -50,7 +50,7 @@ extension DockController {
         let zone = hitZoneOnScreen ?? panel?.frame ?? .zero
         let change = shellState.dragOffRemoval.pointerMoved(
             distance: DragOffRemoval.distance(from: point, to: zone),
-            threshold: DragOffRemoval.threshold(iconSize: store.settings.iconSize),
+            threshold: DragOffRemoval.threshold(iconSize: fittedSettings.iconSize),
             now: ProcessInfo.processInfo.systemUptime
         )
         switch change {
@@ -133,7 +133,7 @@ extension DockController {
         overlay.stopReceivingEvents()
         overlay.state.poof = .init(
             center: overlay.viewPoint(fromScreen: center),
-            size: store.settings.iconSize * 2.2,
+            size: fittedSettings.iconSize * 2.2,
             startedAt: .now
         )
         shellState.dragOffPoofTask?.cancel()

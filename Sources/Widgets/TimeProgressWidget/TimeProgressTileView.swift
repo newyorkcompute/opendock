@@ -118,7 +118,9 @@ struct TimeProgressTileView: View {
                                 .font(.system(size: fontSize, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
                                 .lineLimit(1)
-                                .frame(width: fontSize * 2.1, alignment: .trailing)
+                                .fixedSize()
+                                // Room for "100%", so the tile keeps its width.
+                                .frame(minWidth: fontSize * 2.8, alignment: .trailing)
                         }
                     }
                 }

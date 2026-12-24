@@ -202,6 +202,41 @@ public final class DockController {
         guard size != contentSize, size.width > 0, size.height > 0 else { return }
         contentSize = size
         applyFrame(animated: false)
+        fitIconSize()
+    }
+
+    /// The user's settings with the icon size the dock is really using: smaller than theirs
+    /// while the row wouldn't fit the display. Anything that measures or draws the dock
+    /// uses this one.
+    var fittedSettings: DockSettings {
+        var settings = store.settings
+        if let fitted = shellState.fittedIconSize {
+            settings.iconSize = min(settings.iconSize, fitted)
+        }
+        return settings
+    }
+
+    /// Shrinks the icons when the row is longer than the display, and lets them grow back
+    /// when there's room (see `DockFit`). Runs after each layout that changed the dock's
+    /// size, and when the display changes.
+    private func fitIconSize() {
+        // A profile switch lays out the old and new rows together; wait for it to finish.
+        guard frameHold == nil, let screen = targetScreen else { return }
+        let metrics = DockRowMetrics(settings: fittedSettings)
+        let row = shellState.geometry.restingSlots.reduce(0) { $0 + $1.width }
+        guard row > 0 else { return }
+        let fitted = DockFit.iconSize(
+            current: metrics.iconSize,
+            preferred: store.settings.iconSize,
+            length: row - metrics.spacing + 2 * metrics.endPadding,
+            available: metrics.axis.length(of: screen.visibleFrame.size) - 2 * metrics.edgeInset
+        )
+        guard fitted != metrics.iconSize else { return }
+        if shellState.fittedIconSize == nil {
+            shellState.fittedIconSize = fitted
+        } else {
+            animateIfMotionAllowed(.dockRunningApps) { shellState.fittedIconSize = fitted }
+        }
     }
 
     /// Keep the window from shrinking for `duration`, then fit it to the content again.
@@ -214,6 +249,7 @@ public final class DockController {
             guard let self, !Task.isCancelled else { return }
             frameHold = nil
             applyFrame(animated: false)
+            fitIconSize()
         }
     }
 
@@ -290,6 +326,7 @@ public final class DockController {
         targetScreen = new
         let moved = old?.frame != new?.frame || old?.visibleFrame != new?.visibleFrame
         guard moved || force else { return }
+        defer { fitIconSize() }
         if moved {
             log.debug(
                 "dock screen: \(new?.localizedName ?? "none", privacy: .public) \(String(describing: new?.frame), privacy: .public)"
