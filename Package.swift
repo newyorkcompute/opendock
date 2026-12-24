@@ -238,7 +238,10 @@ let package = Package(
         /// the presentation helpers of widgets listed here (`@testable import`).
         .testTarget(
             name: "WidgetTests",
-            dependencies: ["DockCore", "DockWidgetKit", "BuiltInWidgets", "BatteryWidget", "CalendarWidget"],
+            dependencies: [
+                "DockCore", "DockWidgetKit", "BuiltInWidgets", "BatteryWidget", "CalendarWidget", "TimerWidgets",
+                "ScriptedWidgets", "ScriptedWidgetRuntime",
+            ],
             swiftSettings: baseSettings
         ),
         /// Manifest and tile decoding, limits, package loading, and (where JavaScriptCore
@@ -246,6 +249,12 @@ let package = Package(
         .testTarget(
             name: "ScriptedWidgetTests",
             dependencies: ["DockCore", "ScriptedWidgetRuntime"],
+            swiftSettings: baseSettings
+        ),
+        /// The dock panel's models. Its windows and views need a screen, so they have no tests.
+        .testTarget(
+            name: "DockShellTests",
+            dependencies: ["DockCore", "DockShell"],
             swiftSettings: baseSettings
         ),
     ]

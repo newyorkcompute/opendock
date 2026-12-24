@@ -23,7 +23,7 @@ Don't commit a generated project or add an Xcode project of your own.
 | `App/OpenDock` | The `@main` menu bar app, the AppKit-hosted Settings window, and menus. |
 | `App/Resources` | `Info.plist`, entitlements, app icon. |
 | `App/project.yml` | XcodeGen spec for the generated `App/OpenDock.xcodeproj`. Mirrors the upcoming features and main-actor default isolation from `Package.swift`; new modules go in `Package.swift`'s `appModules` only. |
-| `Tests/DockCoreTests`, `Tests/SystemServicesTests`, `Tests/WidgetTests`, `Tests/ScriptedWidgetTests` | Unit tests. `WidgetTests` also checks `docs/widgets.md` against the widget schemas. `ScriptedWidgetTests` covers the runtime; the tests that run JavaScript sit behind `#if canImport(JavaScriptCore)`. |
+| `Tests/DockCoreTests`, `Tests/SystemServicesTests`, `Tests/WidgetTests`, `Tests/ScriptedWidgetTests`, `Tests/DockShellTests` | Unit tests. `WidgetTests` also checks `docs/widgets.md` against the widget schemas. `ScriptedWidgetTests` covers the runtime; the tests that run JavaScript sit behind `#if canImport(JavaScriptCore)`. |
 | `scripts/` | `build-app.sh` wraps the SwiftPM binary into `build/OpenDock.app`. |
 
 ## Commands
