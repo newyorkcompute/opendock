@@ -240,11 +240,21 @@ if [[ "$SIGN_IDENTITY" != "-" ]]; then
     fi
     IDENTITY_NAME="$(sed -E 's/^[^"]*"([^"]*)".*$/\1/' <<< "$IDENTITY_LINE")"
 fi
-# The hardened runtime works with any signature, so it's always on: local builds
-# then behave like notarized releases.
+# The hardened runtime is always on, so local builds behave like notarized releases, with
+# one exception: it only lets the app load frameworks signed by the same Apple team. Ad-hoc
+# and self-signed signatures have no team, so dyld would refuse Sparkle.framework and the
+# app would quit at launch. Those builds turn that check off; Developer ID builds keep it.
+ENTITLEMENTS="$ROOT/App/Resources/OpenDock.entitlements"
+if [[ "$IDENTITY_NAME" != "Developer ID"* ]]; then
+    ENTITLEMENTS="$(mktemp)"
+    trap 'rm -f "$ENTITLEMENTS"' EXIT
+    cp "$ROOT/App/Resources/OpenDock.entitlements" "$ENTITLEMENTS"
+    /usr/libexec/PlistBuddy \
+        -c "Add :com.apple.security.cs.disable-library-validation bool true" "$ENTITLEMENTS"
+fi
 NESTED_FLAGS=(--force --sign "$SIGN_IDENTITY" --options runtime)
 APP_FLAGS=(--force --sign "$SIGN_IDENTITY"
-           --entitlements "$ROOT/App/Resources/OpenDock.entitlements"
+           --entitlements "$ENTITLEMENTS"
            --options runtime)
 # Notarization requires a secure timestamp from Apple's server. Ad-hoc signatures
 # can't carry one, and a local self-signed identity doesn't need one (nor the
