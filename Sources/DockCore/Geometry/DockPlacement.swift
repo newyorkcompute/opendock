@@ -81,15 +81,23 @@ public enum DockPlacement {
 
     /// Frame of the dock window when hidden: as when shown, but just past `edge` of the
     /// display (the physical edge, not the visible area).
-    public static func hiddenFrame(contentSize: CGSize, on screen: Screen, edge: DockSettings.Edge = .bottom) -> CGRect
-    {
-        var frame = shownFrame(contentSize: contentSize, visibleFrame: screen.visibleFrame, edge: edge)
+    ///
+    /// Where that would put it on another of `screens`, arranged past that edge, the frame
+    /// is the shown one: the dock fades in place rather than sliding across that display.
+    public static func hiddenFrame(
+        contentSize: CGSize,
+        on screen: Screen,
+        edge: DockSettings.Edge = .bottom,
+        among screens: [Screen] = []
+    ) -> CGRect {
+        let shown = shownFrame(contentSize: contentSize, visibleFrame: screen.visibleFrame, edge: edge)
+        var frame = shown
         switch edge {
         case .bottom: frame.origin.y = screen.frame.minY - frame.height - 1
         case .left: frame.origin.x = screen.frame.minX - frame.width - 1
         case .right: frame.origin.x = screen.frame.maxX + 1
         }
-        return frame
+        return screens.contains { $0.frame.intersects(frame) } ? shown : frame
     }
 
     /// Whether the pointer is touching `edge` of the display at `screenFrame`, which

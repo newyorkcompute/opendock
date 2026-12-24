@@ -195,6 +195,9 @@ nonisolated struct DockMagnifyingLayout: Layout {
     /// Item being dragged: out of the row while the gap stands in for it.
     var draggedID: DockRowItemID?
     var gap: DockDropGap
+    /// How much of the display's edge the window can cover. The layout can be longer than
+    /// that, and its ends are then cut off.
+    var visibleLength: CGFloat
     let geometry: DockGeometry
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
@@ -412,7 +415,7 @@ nonisolated struct DockMagnifyingLayout: Layout {
                 subviews[index].place(at: zone.origin, proposal: ProposedViewSize(zone.size))
             case .label:
                 // Centered on the hovered item (or on the dock, for a profile's name), just
-                // past it away from the screen edge, and kept inside the window. Beside a
+                // past it away from the screen edge, and kept on the display. Beside a
                 // side dock it's held to the width the window set aside for it.
                 let size = subviews[index].sizeThatFits(
                     metrics.edge.isVertical
@@ -422,9 +425,9 @@ nonisolated struct DockMagnifyingLayout: Layout {
                 let length = axis.length(of: size)
                 let thickness = axis.thickness(of: size)
                 let anchorSpan = axis.span(of: anchor)
-                let middle = min(
-                    max((anchorSpan.lowerBound + anchorSpan.upperBound) / 2, space.span.lowerBound + length / 2),
-                    space.span.upperBound - length / 2)
+                let middle = space.center(
+                    near: (anchorSpan.lowerBound + anchorSpan.upperBound) / 2, length: length,
+                    visibleLength: visibleLength)
                 let depth = min(space.farDepth(of: anchor) + DockRowMetrics.labelGap, space.depth - thickness)
                 let frame = space.rect(along: middle - length / 2, length: length, depth: depth, thickness: thickness)
                 subviews[index].place(at: frame.origin, proposal: ProposedViewSize(frame.size))

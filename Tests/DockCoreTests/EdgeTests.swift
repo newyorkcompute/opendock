@@ -52,6 +52,23 @@ struct EdgeSpaceTests {
         return DockEdgeSpace(edge: edge, bounds: bounds)
     }
 
+    /// A label by an item at the end of a long dock stays on the display, though the
+    /// container runs past it.
+    @Test func centerKeepsBothEndsOnTheDisplay() {
+        for edge in DockSettings.Edge.allCases {
+            let space = space(edge)
+            let start = space.span.lowerBound
+            // 300 of the container's 400 are visible: 50 are cut off at each end.
+            #expect(space.center(near: start + 60, length: 80, visibleLength: 300) == start + 90, "\(edge)")
+            #expect(space.center(near: start + 340, length: 80, visibleLength: 300) == start + 310, "\(edge)")
+            #expect(space.center(near: start + 200, length: 80, visibleLength: 300) == start + 200, "\(edge)")
+            // All of it is visible.
+            #expect(space.center(near: start + 10, length: 80, visibleLength: .infinity) == start + 40, "\(edge)")
+            // Too long to fit: centered.
+            #expect(space.center(near: start + 60, length: 350, visibleLength: 300) == space.middle, "\(edge)")
+        }
+    }
+
     @Test func spanAndDepthDescribeTheContainer() {
         for edge in DockSettings.Edge.allCases {
             let space = space(edge)
