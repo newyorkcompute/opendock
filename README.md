@@ -331,11 +331,8 @@ validates its saved settings against the schema, and adds it to the widget docs;
 Tracked as [GitHub issues](https://github.com/newyorkcompute/opendock/issues); the ones
 labeled `good first issue` are self-contained. Highlights:
 
-- More widgets: Reminders, Timer
-- Left and right screen edges
-- Notification badges
-- Minimized windows in the dock
-- Automatic updates are wired up with Sparkle; publishing the appcast needs the key in [RELEASING.md](RELEASING.md)
+- First prebuilt release, signed and notarized (see [RELEASING.md](RELEASING.md))
+- Clickable [scripted widgets](docs/scripted-widgets.md): scripts can draw, fetch, and store, but not react to clicks yet
 - Homebrew cask
 
 ## Contributing

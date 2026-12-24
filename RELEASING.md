@@ -78,8 +78,8 @@ make dist
 Until the project has an Apple Developer ID, releases are **ad-hoc signed and not
 notarized**, so Gatekeeper blocks them on first launch. Users have to either:
 
-- right-click `OpenDock.app`, choose **Open**, and confirm (on macOS 15 and later, if there
-  is no Open button, click **Open Anyway** in **System Settings > Privacy & Security**), or
+- open it once, dismiss the warning, then click **Open Anyway** in **System Settings >
+  Privacy & Security** (macOS 15 removed the older right-click > **Open** shortcut), or
 - remove the quarantine flag: `xattr -dr com.apple.quarantine /Applications/OpenDock.app`.
 
 The release notes of unnotarized builds say this automatically. Users can
@@ -186,7 +186,7 @@ as an update.
 Sparkle does not notarize. Notarization is the Developer ID certificate and the notary
 credentials in the tables above. When those secrets exist, the same workflow signs with the
 hardened runtime, notarizes, and staples **before** the zip that `generate_appcast` records.
-That is what makes Gatekeeper accept the app on first launch without a right-click Open.
+That is what makes Gatekeeper accept the app on first launch without a trip to System Settings.
 
 Until then, releases stay ad-hoc signed. Sparkle can still install a newer zip and clears
 the quarantine flag as it does, but an ad-hoc signature is not a Developer ID signature, so

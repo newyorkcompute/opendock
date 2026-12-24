@@ -239,8 +239,8 @@ jobs:
             if [[ "$NOTARIZED" != true ]]; then
               echo "> [!IMPORTANT]"
               echo "> This build is not notarized by Apple, so macOS blocks it on first launch."
-              echo "> Right-click \`OpenDock.app\` and choose **Open**, then confirm (on macOS 15+, if"
-              echo "> there's no Open button, allow it in **System Settings > Privacy & Security**), or run:"
+              echo "> Open it once, dismiss the warning, then click **Open Anyway** in"
+              echo "> **System Settings > Privacy & Security**, or run:"
               echo ">"
               echo "> \`\`\`sh"
               echo "> xattr -dr com.apple.quarantine /Applications/OpenDock.app"
