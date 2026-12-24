@@ -76,12 +76,9 @@ public final class ScriptedWidgetLibrary {
             let package = try ScriptedWidgetInstaller.install(from: url, into: directory)
             reload()
             return package.id
-        } catch let error as ScriptedWidgetError {
+        } catch {
             note(error.description)
             log.error("\(error.description, privacy: .public)")
-            return nil
-        } catch {
-            note(String(describing: error))
             return nil
         }
     }
@@ -90,12 +87,9 @@ public final class ScriptedWidgetLibrary {
     public func inspect(url: URL) -> ScriptedInstallInspection? {
         do {
             return try ScriptedWidgetInstaller.inspect(url, into: directory)
-        } catch let error as ScriptedWidgetError {
+        } catch {
             note(error.description)
             log.error("\(error.description, privacy: .public)")
-            return nil
-        } catch {
-            note(String(describing: error))
             return nil
         }
     }
@@ -105,11 +99,9 @@ public final class ScriptedWidgetLibrary {
         do {
             try ScriptedWidgetInstaller.remove(package.directory, id: package.id, from: directory)
             reload()
-        } catch let error as ScriptedWidgetError {
+        } catch {
             note(error.description)
             log.error("\(error.description, privacy: .public)")
-        } catch {
-            note(String(describing: error))
         }
     }
 

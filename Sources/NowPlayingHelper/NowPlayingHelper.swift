@@ -235,11 +235,11 @@ private final class Helper: @unchecked Sendable {
 
     /// Coalesces bursts of notifications (a track change fires several) into one read.
     private func scheduleRefresh() {
-        queue.async {
-            self.pendingRefresh?.cancel()
+        queue.async { [self] in
+            pendingRefresh?.cancel()
             let work = DispatchWorkItem { [weak self] in self?.refresh(force: false) }
-            self.pendingRefresh = work
-            self.queue.asyncAfter(deadline: .now() + .milliseconds(150), execute: work)
+            pendingRefresh = work
+            queue.asyncAfter(deadline: .now() + .milliseconds(150), execute: work)
         }
     }
 
