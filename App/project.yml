@@ -71,12 +71,11 @@ targets:
     dependencies:
       - package: OpenDock
         product: OpenDockModules
-      # Sparkle.framework (Autoupdate, Updater.app, and the XPC services inside it).
+      # Sparkle.framework (Autoupdate, Updater.app, and the XPC services inside it). Xcode
+      # embeds a package's binary framework by itself; `embed: true` here fails the build.
       # scripts/build-app.sh copies the same framework for SwiftPM builds.
       - package: Sparkle
         product: Sparkle
-        embed: true
-        codeSign: true
       # The Now Playing helper is run inside /usr/bin/perl, never linked by the app. Copy it
       # to Contents/Frameworks/libOpenDockNowPlayingHelper.dylib, where
       # MediaRemoteHelperProvider.locateLibrary and scripts/build-app.sh agree it lives.

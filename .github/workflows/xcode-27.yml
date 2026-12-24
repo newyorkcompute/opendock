@@ -49,3 +49,7 @@ jobs:
           make xcodeproj
           xcodebuild -project App/OpenDock.xcodeproj -scheme "OpenDock App" -configuration Debug \
             -derivedDataPath build/xcode -quiet build CODE_SIGNING_ALLOWED=NO
+          FRAMEWORKS=build/xcode/Build/Products/Debug/OpenDock.app/Contents/Frameworks
+          ls "$FRAMEWORKS"
+          test -d "$FRAMEWORKS/Sparkle.framework/Versions/B/Updater.app"
+          test -f "$FRAMEWORKS/libOpenDockNowPlayingHelper.dylib"
