@@ -75,8 +75,8 @@ make dist
 
 ## Signing and notarization
 
-Until the project has an Apple Developer ID, releases are **ad-hoc signed and not
-notarized**, so Gatekeeper blocks them on first launch. Users have to either:
+Until the project has an Apple Developer ID, releases are **not notarized**, so Gatekeeper
+blocks them on first launch. Users have to either:
 
 - open it once, dismiss the warning, then click **Open Anyway** in **System Settings >
   Privacy & Security** (macOS 15 removed the older right-click > **Open** shortcut), or
@@ -84,6 +84,26 @@ notarized**, so Gatekeeper blocks them on first launch. Users have to either:
 
 The release notes of unnotarized builds say this automatically. Users can
 [verify the zip](#verifying-a-download) first.
+
+### Without a Developer ID
+
+Run this once on a Mac, signed in to `gh` as someone who can administer the repository:
+
+```sh
+scripts/make-release-keys.sh --upload
+```
+
+It creates a self-signed certificate and the [Sparkle key](#automatic-updates-sparkle), keeps
+them in `~/.opendock-release-keys`, and saves them as the Actions secrets
+`SELF_SIGNED_CERT_P12`, `SELF_SIGNED_CERT_PASSWORD`, and `SPARKLE_PRIVATE_KEY`. Back that
+folder up somewhere private.
+
+The certificate doesn't help with Gatekeeper. It gives every release the same signature, so
+macOS keeps the permissions people granted (Accessibility, Calendar, and so on) when they
+update. Releases built without it are ad-hoc signed and lose them each time. Do this before
+the first release: a release without the Sparkle key can't update itself.
+
+### With a Developer ID
 
 The workflow signs and notarizes as soon as these repository secrets exist
 (**Settings > Secrets and variables > Actions**); no workflow changes are needed. Without
@@ -111,7 +131,10 @@ account):
 | `NOTARY_API_KEY_ID` | The key ID |
 | `NOTARY_API_ISSUER_ID` | The issuer ID shown above the keys list |
 
-With a certificate the app is signed with the hardened runtime and a secure timestamp.
+A Developer ID certificate is used instead of the self-signed one when both exist. Moving to
+it changes the signature, so people allow permissions one more time after that update.
+
+With it the app is signed with the hardened runtime and a secure timestamp.
 With notary credentials too, tag builds and manual runs submit it with `xcrun notarytool`,
 staple the ticket with `xcrun stapler`, and check it with `spctl` before zipping. PR dry
 runs sign but skip notarization.
@@ -136,7 +159,8 @@ framework still ships with `Autoupdate`, `Updater.app`, and those XPC services i
 
 ### Generate the key pair once
 
-On a Mac, from Sparkle 2.10.0's tools (the same zip Swift Package Manager downloads):
+`scripts/make-release-keys.sh` (above) already makes this key. To make it with Sparkle's own
+tools instead, on a Mac, from Sparkle 2.10.0's tools (the same zip Swift Package Manager downloads):
 
 ```sh
 curl -fsSL -o Sparkle.zip \
@@ -188,8 +212,8 @@ credentials in the tables above. When those secrets exist, the same workflow sig
 hardened runtime, notarizes, and staples **before** the zip that `generate_appcast` records.
 That is what makes Gatekeeper accept the app on first launch without a trip to System Settings.
 
-Until then, releases stay ad-hoc signed. Sparkle can still install a newer zip and clears
-the quarantine flag as it does, but an ad-hoc signature is not a Developer ID signature, so
+Until then, Sparkle can still install a newer zip and clears the quarantine flag as it does,
+but a self-signed or ad-hoc signature is not a Developer ID signature, so
 the first launch of a downloaded copy is still blocked the way
 [Signing and notarization](#signing-and-notarization) describes. Ship the key pair whenever
 you want update checks to verify the appcast; ship the Developer ID and notary secrets

@@ -11,7 +11,7 @@
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
 ![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
 
-[Features](#features) · [Widgets](#widgets) · [Build and run](#build-and-run) ·
+[Install](#install) · [Features](#features) · [Widgets](#widgets) · [Build and run](#build-and-run) ·
 [Writing a widget](#writing-a-widget) · [Contributing](#contributing)
 
 </div>
@@ -23,13 +23,22 @@
   </picture>
 </p>
 
-> [!NOTE]
-> OpenDock is an early MVP. It requires macOS 15 or later, and there are no prebuilt
-> releases yet, so for now you [build it from source](#build-and-run). Releases won't be
-> notarized at first, so macOS blocks them until you allow them. Before you do, you can check
-> that a zip was built by this repo's CI with
-> `gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
-> (see [Releasing](RELEASING.md#verifying-a-download)).
+## Install
+
+OpenDock is an early preview for macOS 15 or later, on Apple silicon and Intel.
+
+1. Download `OpenDock-<version>.zip` from
+   [Releases](https://github.com/newyorkcompute/opendock/releases), unzip it, and move
+   `OpenDock.app` to your Applications folder. If no release is listed yet,
+   [build it from source](#build-and-run).
+2. Open it. It isn't notarized by Apple yet, so macOS blocks it the first time: dismiss the
+   warning, go to **System Settings > Privacy & Security**, scroll down, and click **Open
+   Anyway**.
+3. Look for the dock icon in the menu bar. Settings, profiles, and Quit are there.
+
+To check first that the zip was built by this repo's CI, run
+`gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
+(see [Releasing](RELEASING.md#verifying-a-download)).
 
 OpenDock is a floating dock panel at the bottom of your screen. It holds apps, folders,
 spacers, and small live widgets. It runs as a menu bar app and does not replace Apple's
@@ -331,7 +340,7 @@ validates its saved settings against the schema, and adds it to the widget docs;
 Tracked as [GitHub issues](https://github.com/newyorkcompute/opendock/issues); the ones
 labeled `good first issue` are self-contained. Highlights:
 
-- First prebuilt release, signed and notarized (see [RELEASING.md](RELEASING.md))
+- Notarized releases, so the first open needs no extra step
 - Clickable [scripted widgets](docs/scripted-widgets.md): scripts can draw, fetch, and store, but not react to clicks yet
 - Homebrew cask
 

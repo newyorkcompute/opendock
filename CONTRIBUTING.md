@@ -93,7 +93,7 @@ runtime, as releases are), and `codesign -dv /Applications/OpenDock.app` shows
 If macOS asks whether `codesign` may use the key, click **Always Allow** (or run the
 `set-key-partition-list` line above once). A self-signed certificate is only for your own
 Mac: Gatekeeper still treats
-the app as unsigned anywhere else, so releases use a Developer ID (see
+the app as unsigned anywhere else. Releases have a certificate of their own (see
 [RELEASING.md](RELEASING.md#signing-and-notarization)).
 
 To watch the app's logs while it runs:

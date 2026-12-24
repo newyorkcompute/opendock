@@ -95,6 +95,41 @@ jobs:
           path: build/smoke/
           if-no-files-found: ignore
 
+      # What a release without a Developer ID does, with throwaway keys: a stable signature,
+      # so macOS keeps permissions across updates, and a signed appcast.
+      - name: Make throwaway release keys
+        run: |
+          scripts/make-release-keys.sh --dir "$RUNNER_TEMP/release-keys"
+          for name in SELF_SIGNED_CERT_P12 SELF_SIGNED_CERT_PASSWORD SPARKLE_PRIVATE_KEY; do
+            value="$(cat "$RUNNER_TEMP/release-keys/$name")"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Import the throwaway certificate
+        id: signing
+        env:
+          SIGNING_CERT_P12: ${{ env.SELF_SIGNED_CERT_P12 }}
+          SIGNING_CERT_PASSWORD: ${{ env.SELF_SIGNED_CERT_PASSWORD }}
+        run: ./.github/scripts/import-signing-cert.sh
+
+      - name: Build, launch, and package like a self-signed release
+        env:
+          OPENDOCK_SIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          OPENDOCK_RELEASE_VERSION: 0.1.0
+        run: |
+          SPARKLE_PUBLIC_ED_KEY="$(swift scripts/sparkle-public-key.swift)"
+          export SPARKLE_PUBLIC_ED_KEY
+          scripts/build-app.sh
+          # Permissions follow the designated requirement: it has to name the certificate,
+          # not this build's hash.
+          REQUIREMENT="$(codesign -d -r- build/OpenDock.app 2>/dev/null)"
+          echo "$REQUIREMENT"
+          [[ "$REQUIREMENT" == *certificate* && "$REQUIREMENT" != *cdhash* ]]
+          scripts/smoke-test.sh
+          scripts/package-app.sh
+          scripts/generate-appcast.sh
+
   universal:
     name: Universal release build
     runs-on: macos-26
