@@ -28,7 +28,7 @@ else
     exit 1
 fi
 
-if codesign -dvv "$APP" 2>&1 | grep -q '^Signature=adhoc'; then
+if grep -q '^Signature=adhoc' <<< "$(codesign -dvv "$APP" 2>&1)"; then
     echo "$APP is ad-hoc signed; rebuild with OPENDOCK_SIGN_IDENTITY set to a Developer ID identity" >&2
     exit 1
 fi

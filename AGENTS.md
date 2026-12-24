@@ -39,6 +39,8 @@ Building needs macOS with Xcode 26 or later (Swift 6.2+, macOS 26 SDK).
 | `make release-native` | Optimized (`-O`) build and bundle for this Mac's architecture |
 | `make format` | Format Swift sources in place (swift-format, per `.swift-format`) |
 | `make lint` | Check formatting and lint rules, as CI does |
+| `make lint-scripts` | Check shell scripts and workflows (needs shellcheck and actionlint) |
+| `make coverage` | Unit tests plus line coverage per module; CI enforces the minimums in `scripts/coverage.py` |
 | `make xcodeproj` | Generate `App/OpenDock.xcodeproj` with XcodeGen (contributor convenience; CI doesn't use it) |
 
 Before you open or update a PR, run `make format`, `make lint`, `make test`, and

@@ -151,7 +151,7 @@ add_framework_rpath() {
                 ;;
         esac
     done <<< "$existing"
-    if ! otool -L "$bin" | grep -q '@rpath/Sparkle.framework/'; then
+    if ! grep -q '@rpath/Sparkle.framework/' <<< "$(otool -L "$bin")"; then
         echo "OpenDock is not linked with @rpath/Sparkle.framework:" >&2
         otool -L "$bin" >&2
         exit 1
@@ -184,6 +184,7 @@ verify_sparkle_bundle() {
     if plutil -extract SUPublicEDKey raw -o - "$plist" >/dev/null 2>&1; then
         local key
         key="$(plutil -extract SUPublicEDKey raw -o - "$plist")"
+        # shellcheck disable=SC2016 # The literal placeholder from Info.plist.
         [[ -n "$key" && "$key" != '$(SPARKLE_PUBLIC_ED_KEY)' ]] \
             || { echo "SUPublicEDKey is empty or unsubstituted" >&2; exit 1; }
     fi

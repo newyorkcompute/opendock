@@ -4,14 +4,15 @@ import PackageDescription
 
 /// Swift settings shared by every target.
 let baseSettings: [SwiftSetting] = [
-    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("ExistentialAny")
 ]
 
 /// UI-facing targets run on the main actor by default ("approachable concurrency").
 /// Anything that needs to leave the main actor opts out explicitly with `nonisolated`.
-let uiSettings: [SwiftSetting] = baseSettings + [
-    .defaultIsolation(MainActor.self),
-]
+let uiSettings: [SwiftSetting] =
+    baseSettings + [
+        .defaultIsolation(MainActor.self)
+    ]
 
 /// Every module the app links. The `OpenDock` executable depends on all of them, and the
 /// `OpenDockModules` product exposes the same set to the generated Xcode project
@@ -29,7 +30,7 @@ let package = Package(
     name: "OpenDock",
     defaultLocalization: "en",
     platforms: [
-        .macOS(.v15),
+        .macOS(.v15)
     ],
     products: [
         .executable(name: "OpenDock", targets: ["OpenDock"]),
@@ -42,7 +43,7 @@ let package = Package(
         .library(name: "OpenDockNowPlayingHelper", type: .dynamic, targets: ["NowPlayingHelper"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")
     ],
     targets: [
         // MARK: Foundation layers
@@ -209,7 +210,7 @@ let package = Package(
         .executableTarget(
             name: "OpenDock",
             dependencies: appModules.map { .target(name: $0) } + [
-                .product(name: "Sparkle", package: "Sparkle"),
+                .product(name: "Sparkle", package: "Sparkle")
             ],
             path: "App/OpenDock",
             swiftSettings: uiSettings
