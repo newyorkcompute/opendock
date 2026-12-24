@@ -79,8 +79,8 @@ final class TimerSessions {
         focusTimers[id] ?? FocusTimer(plan: plan)
     }
 
-    /// Adopt the settings' durations and behavior. Call when the tile appears and whenever
-    /// its settings change.
+    /// Adopt the settings' durations and behavior. Called for every focus timer in
+    /// the active profile, at launch and whenever the layout or a setting changes.
     func updateFocus(_ id: UUID, plan: FocusTimer.Plan, options: FocusOptions) {
         focusOptions[id] = options
         if var timer = focusTimers[id], timer.plan != plan {

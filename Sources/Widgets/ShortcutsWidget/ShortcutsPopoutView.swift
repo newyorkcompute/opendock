@@ -54,6 +54,7 @@ struct ShortcutsPopoutView: View {
         }
         .padding(16)
         .frame(width: 320, alignment: .leading)
+        // effect: shortcuts are added and removed in another app, so the list is read again.
         .task { await service.refresh(force: true) }
     }
 

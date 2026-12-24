@@ -47,6 +47,7 @@ struct RemindersSettingsView: View {
 
             accessStatus
         }
+        // effect: what's on screen should be current, not from the last refresh.
         .onAppear { service.refresh(force: true) }
     }
 

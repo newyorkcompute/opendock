@@ -36,6 +36,7 @@ struct ScriptedTileView: View {
         WidgetTile(minWidth: model.tile?.minWidth.map { $0 * iconSize / scale }) {
             content(packageID: packageID, package: package)
         }
+        // effect: the script runs only while its tile is drawn, and starts over when its input changes.
         .task(id: key) {
             library.loadIfNeeded()
             await model.run(

@@ -50,6 +50,7 @@ struct StocksPopoutView: View {
         .frame(width: 340, alignment: .leading)
         // Today's quotes for the whole list, then the chart for the picked range. The popover
         // is only ever open while the dock is on screen, so there's no visibility check.
+        // effect: quotes and charts are fetched only while the popover shows them.
         .task(id: symbols) {
             await service.refresh(symbols, maxAge: settings.refreshInterval)
         }

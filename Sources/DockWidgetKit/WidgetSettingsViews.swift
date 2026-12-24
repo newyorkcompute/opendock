@@ -38,6 +38,8 @@ public struct WidgetTextSetting: View {
     public var body: some View {
         TextField(title, text: $text, prompt: prompt)
             .onSubmit(commit)
+            // effect: closing the settings doesn't submit the field, and what was typed should still be
+            // saved.
             .onDisappear(perform: commit)
     }
 

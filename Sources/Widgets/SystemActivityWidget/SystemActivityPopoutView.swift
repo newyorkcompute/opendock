@@ -26,7 +26,7 @@ struct SystemActivityPopoutView: View {
         }
         .padding(16)
         .frame(width: 300, alignment: .leading)
-        // The popover is only ever open while the dock is on screen.
+        // effect: samples only while the popover is open, which it only is with the dock on screen.
         .task { await monitor.autoRefresh() }
     }
 

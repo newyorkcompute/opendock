@@ -42,12 +42,7 @@ struct WelcomeView: View {
         .padding(.top, 36)
         .padding(.bottom, 24)
         .frame(width: Self.size.width, height: Self.size.height)
-        .task {
-            launchAtLogin.refresh()
-            for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
-                launchAtLogin.refresh()
-            }
-        }
+        .refreshesOnActivation { launchAtLogin.refresh() }
     }
 
     // MARK: - Pages

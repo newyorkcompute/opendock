@@ -36,6 +36,8 @@ struct NetworkSettingsView: View {
 
             WidgetCaption("The tile shows both speeds when both are turned off.")
         }
+        // effect: the list of interfaces is empty until something has sampled, and there may be no tile
+        // to do it.
         .onAppear { monitor.refreshIfStale() }
     }
 

@@ -231,6 +231,10 @@ change, open an issue to discuss it.
   main-actor default isolation. `DockCore` and `SystemServices` don't, so mark UI-facing types
   there `@MainActor` explicitly.
 - Use `@Observable` for observable state. Don't use `ObservableObject` or Combine.
+- Avoid effects: `onChange`, `onAppear`, `onDisappear`, `onReceive`, and `task`. It's the same idea
+  as React's "You might not need an effect". Compute values from the state they follow from, and
+  react to the user in the action or the binding's setter. When an effect is right, say why in a
+  `// effect: …` comment above it; `make lint` fails without one (`scripts/lint-effects.py`).
 - Use `isolated deinit` when a `@MainActor` class owns non-Sendable state that its deinit
   has to clean up.
 - Generic classes in UI targets are the exception: give them an explicit, empty `deinit {}`

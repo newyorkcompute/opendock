@@ -233,7 +233,9 @@ let package = Package(
         /// the presentation helpers of widgets listed here (`@testable import`).
         .testTarget(
             name: "WidgetTests",
-            dependencies: ["DockCore", "DockWidgetKit", "BuiltInWidgets", "BatteryWidget", "CalendarWidget"],
+            dependencies: [
+                "DockCore", "DockWidgetKit", "BuiltInWidgets", "BatteryWidget", "CalendarWidget", "TimerWidgets",
+            ],
             swiftSettings: baseSettings
         ),
         /// Manifest and tile decoding, limits, package loading, and (where JavaScriptCore

@@ -20,13 +20,8 @@ struct ProfilesTab: View {
             focusSection
         }
         .formStyle(.grouped)
-        .task {
-            focus.refresh()
-            // Coming back from System Settings, where Full Disk Access may have just been allowed.
-            for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
-                focus.refresh()
-            }
-        }
+        // Full Disk Access may have just been allowed.
+        .refreshesOnActivation { focus.refresh() }
         .alert("Rename Profile", isPresented: isPresented($renaming), presenting: renaming) { profile in
             TextField("Name", text: $draftName)
             Button("Rename") { store.renameProfile(profile.id, to: draftName) }

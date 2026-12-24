@@ -58,6 +58,7 @@ struct WeatherSettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        // effect: each keystroke cancels the search before it, and so does closing the settings.
         .task(id: query) {
             await search()
         }

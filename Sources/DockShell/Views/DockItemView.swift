@@ -204,16 +204,11 @@ struct FolderItemView: View {
     let controller: DockController
 
     @Environment(DockStore.self) private var store
-    @Environment(DockShellState.self) private var shellState
     @Environment(\.dockIconSize) private var iconSize
-    @Environment(\.dockEdge) private var edge
 
     @State private var showingContents = false
-    /// Notices items landing in the folder, which hops the icon once (see `FolderArrivals`).
-    @State private var watcher: FolderWatcher?
-    @State private var arrivals = FolderArrivals()
+    /// The icon's hop when items land in the folder.
     @State private var arrivalHop: LaunchBounce?
-    @State private var arrivalHopTask: Task<Void, Never>?
 
     private static let holdDuration = 0.4
 
@@ -226,12 +221,8 @@ struct FolderItemView: View {
             Color.clear.frame(width: 4, height: 4) // keep baseline aligned with apps
         }
         .contentShape(Rectangle())
-        .onAppear(perform: watchForArrivals)
-        .onDisappear(perform: stopWatchingForArrivals)
-        .onChange(of: folder.url) {
-            stopWatchingForArrivals()
-            watchForArrivals()
-        }
+        // effect: files land in the folder from outside the app, and only the drawn icon hops.
+        .task(id: folder.url) { await hopOnArrivals() }
         .gesture(
             // Exclusive, so letting go after the hold doesn't count as a click as well.
             LongPressGesture(minimumDuration: Self.holdDuration)
@@ -243,19 +234,8 @@ struct FolderItemView: View {
                     }
                 }
         )
-        .popover(isPresented: $showingContents, arrowEdge: edge.popoverArrowEdge) {
+        .dockItemPopover(isPresented: $showingContents, item: item.id, open: browse) {
             FolderBrowserView(folder: folder, sortOrderChanged: setSortOrder) { showingContents = false }
-        }
-        .onChange(of: showingContents) { _, shown in
-            if shown { shellState.beginInteraction() } else { shellState.endInteraction() }
-        }
-        .onChange(of: shellState.popoverRequest) { _, request in
-            // Space, while the keyboard controls the dock.
-            if request?.item == item.id { browse() }
-        }
-        .onDisappear {
-            // Switching profiles can take the folder away with its popover still open.
-            if showingContents { shellState.endInteraction() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(folder.displayName)
@@ -295,33 +275,25 @@ struct FolderItemView: View {
 
     // MARK: Arrivals
 
-    /// Watches the folder so the icon can hop when something lands in it, as Apple's Dock
-    /// bounces Downloads. Only how many entries the folder has is read (from the folder's
-    /// own metadata), never what they are: listing Downloads, Desktop, or Documents would
-    /// ask the user for access to it, and the dock shouldn't do that on its own.
-    private func watchForArrivals() {
-        guard watcher == nil, FolderListing.isBrowsable(folder.url) else { return }
-        arrivals = FolderArrivals()
+    /// Hops the icon once when something lands in the folder, as Apple's Dock bounces
+    /// Downloads, until the task is cancelled. Only how many entries the folder has is read
+    /// (from the folder's own metadata), never what they are: listing Downloads, Desktop, or
+    /// Documents would ask the user for access to it, and the dock shouldn't do that on its own.
+    private func hopOnArrivals() async {
+        guard FolderListing.isBrowsable(folder.url) else { return }
+        var arrivals = FolderArrivals()
         if let count = entryCount { _ = arrivals.update(count: count, at: .now) }
-        watcher = FolderWatcher(url: folder.url) { folderChanged() }
-    }
 
-    private func stopWatchingForArrivals() {
-        watcher?.stop()
-        watcher = nil
-        arrivalHopTask?.cancel()
-        arrivalHopTask = nil
-        arrivalHop = nil
-    }
+        // Changes during a hop are looked at once, when it ends.
+        let (changes, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        guard let watcher = FolderWatcher(url: folder.url, onChange: { continuation.yield() }) else { return }
+        defer { watcher.stop() }
 
-    private func folderChanged() {
-        guard let count = entryCount, arrivals.update(count: count, at: .now) else { return }
-        // One hop: a launch bounce whose launch ended as it started.
-        arrivalHop = LaunchBounce(start: .now, launchEnd: .now)
-        arrivalHopTask?.cancel()
-        arrivalHopTask = Task {
+        for await _ in changes {
+            guard let count = entryCount, arrivals.update(count: count, at: .now) else { continue }
+            // One hop: a launch bounce whose launch ended as it started.
+            arrivalHop = LaunchBounce(start: .now, launchEnd: .now)
             try? await Task.sleep(for: .seconds(LaunchBounce.hopDuration))
-            guard !Task.isCancelled else { return }
             arrivalHop = nil
         }
     }
@@ -434,21 +406,12 @@ struct WidgetItemView: View {
             guard hasPopout else { return }
             showingPopout.toggle()
         }
-        .popover(isPresented: $showingPopout, arrowEdge: edge.popoverArrowEdge) {
+        .dockItemPopover(
+            isPresented: $showingPopout, item: item.id, open: { if hasPopout { showingPopout = true } }
+        ) {
             if let popout = registry.popout(for: instance) {
                 popout.environment(\.widgetUpdateSettings, updater)
             }
-        }
-        .onChange(of: showingPopout) { _, shown in
-            if shown { shellState.beginInteraction() } else { shellState.endInteraction() }
-        }
-        .onChange(of: shellState.popoverRequest) { _, request in
-            // Space, while the keyboard controls the dock.
-            if request?.item == item.id, hasPopout { showingPopout = true }
-        }
-        .onDisappear {
-            // Switching profiles can take the tile away with its popover still open.
-            if showingPopout { shellState.endInteraction() }
         }
         .widgetTileAccessibility(hasPopout: hasPopout) { showingPopout = true }
         .contextMenu {
