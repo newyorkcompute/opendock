@@ -89,7 +89,8 @@ def write_layout(home, items):
         "version": 2,
         "profiles": [profile],
         "activeProfileID": profile["id"],
-        "settings": {"iconSize": 56},
+        # Badges would show real unread counts.
+        "settings": {"iconSize": 56, "showBadges": False},
         "hasSeenWelcome": True,
     }
     folder = home / "Library/Application Support/OpenDock"

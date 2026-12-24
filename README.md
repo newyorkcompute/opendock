@@ -19,7 +19,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/dock-magnification.png">
-    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock on a macOS desktop. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Mail, Messages, Calendar, Notes, Music, and System Settings, then the Calendar, Clock, and Battery widgets, Safari, and a Downloads folder.">
+    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Safari, Mail, Messages, Music, and Notes, then the Weather, Clock, Stocks, and Focus Timer widgets, a Downloads folder, and the Trash.">
   </picture>
 </p>
 
@@ -49,7 +49,7 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/dock-hover-mail.png" alt="The pointer over Mail: Mail and its neighbors are magnified, and a Mail label floats above it."></td>
-    <td width="50%"><img src="docs/assets/dock-hover-end.png" alt="The pointer over the Downloads folder at the end of the dock: Downloads and Safari are magnified, with a Downloads label above. The Clock and Battery widgets sit beside them."></td>
+    <td width="50%"><img src="docs/assets/dock-hover-end.png" alt="The pointer over the Downloads folder near the end of the dock: Downloads and the Trash are magnified, with a Downloads label above. The Focus Timer widget sits beside them."></td>
   </tr>
   <tr>
     <td>Icons near the pointer grow with a smooth falloff and push their neighbors aside.</td>
