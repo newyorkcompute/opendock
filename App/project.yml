@@ -133,6 +133,7 @@ schemes:
         - package: OpenDock/SystemServicesTests
         - package: OpenDock/WidgetTests
         - package: OpenDock/ScriptedWidgetTests
+        - package: OpenDock/DockShellTests
     profile:
       config: Release
     analyze:
