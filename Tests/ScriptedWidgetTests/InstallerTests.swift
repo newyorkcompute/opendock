@@ -137,6 +137,83 @@ struct InstallerTests {
         #expect(!FileManager.default.fileExists(atPath: widgets.appendingPathComponent("com.example.test").path))
     }
 
+    @Test func rejectsASourceWithoutOneClearPackage() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let source = root.appendingPathComponent("source", isDirectory: true)
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let unclear = ScriptedWidgetError.installFailed("The widget needs a manifest.json, or one folder that has one.")
+        #expect(throws: unclear) { try ScriptedWidgetInstaller.install(from: source, into: widgets) }
+
+        for name in ["one", "two"] {
+            _ = try SampleWidget.makePackage(
+                named: name, manifest: SampleWidget.manifest(), script: script, in: source)
+        }
+        #expect(throws: unclear) { try ScriptedWidgetInstaller.install(from: source, into: widgets) }
+        #expect(throws: ScriptedWidgetError.installFailed("Couldn't read missing.zip.")) {
+            try ScriptedWidgetInstaller.install(from: root.appendingPathComponent("missing.zip"), into: widgets)
+        }
+    }
+
+    @Test func rejectsAFolderOverTheCap() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let source = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        var limits = ScriptedWidgetLimits()
+        limits.maxPackageBytes = 1000
+        try Data(repeating: 1, count: 1001).write(to: source.appendingPathComponent("big.png"))
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        #expect(throws: ScriptedWidgetError.self) {
+            try ScriptedWidgetInstaller.install(from: source, into: widgets, limits: limits)
+        }
+        #expect(!FileManager.default.fileExists(atPath: widgets.appendingPathComponent("com.example.test").path))
+    }
+
+    @Test func aBadUpdateKeepsTheInstalledWidget() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let good = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        let installed = try ScriptedWidgetInstaller.install(from: good, into: widgets)
+        let bad = try SampleWidget.makePackage(named: "bad", manifest: "{}", script: script, in: root)
+        #expect(throws: ScriptedWidgetError.self) { try ScriptedWidgetInstaller.install(from: bad, into: widgets) }
+        #expect(try ScriptedWidgetPackage.load(from: installed.directory).script == script)
+    }
+
+    @Test func reinstallingFromItsOwnFolderKeepsIt() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let source = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        let installed = try ScriptedWidgetInstaller.install(from: source, into: widgets)
+        let again = try ScriptedWidgetInstaller.install(from: installed.directory, into: widgets)
+        #expect(again.script == script)
+        #expect(FileManager.default.fileExists(atPath: again.scriptURL.path))
+    }
+
+    @Test func recoversFromAnInstallThatWasInterrupted() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let leftover = widgets.appendingPathComponent(".com.example.test.installing", isDirectory: true)
+        try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try Data("old".utf8).write(to: leftover.appendingPathComponent("stale.txt"))
+        let source = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        let installed = try ScriptedWidgetInstaller.install(from: source, into: widgets)
+        #expect(!FileManager.default.fileExists(atPath: leftover.path))
+        #expect(
+            !FileManager.default.fileExists(atPath: installed.directory.appendingPathComponent("stale.txt").path))
+    }
+
+    @Test func removeRefusesAFolderOutsideTheWidgetsFolder() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let outside = root.appendingPathComponent("Documents", isDirectory: true)
+        for directory in [widgets, outside] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            #expect(throws: ScriptedWidgetError.installFailed("That widget isn't in the Widgets folder.")) {
+                try ScriptedWidgetInstaller.remove(directory, id: "com.example.test", from: widgets)
+            }
+            #expect(FileManager.default.fileExists(atPath: directory.path))
+        }
+    }
+
     #if os(macOS)
         @Test func installsADeflatedZip() throws {
             let root = try SampleWidget.makeTemporaryDirectory()
@@ -168,84 +245,5 @@ struct DiagnosticLogTests {
         #expect(log.entries.count == ScriptedDiagnosticLog.capacity)
         #expect(log.entries.first?.message == "line 3")
         #expect(log.entries.last?.message == "line \(ScriptedDiagnosticLog.capacity + 2)")
-    }
-}
-
-/// A stored-method zip, so the installer tests don't need `ditto`.
-private enum StoredZip {
-    static func archive(_ files: [String: Data]) -> Data {
-        var locals = Data()
-        var central = Data()
-        for name in files.keys.sorted() {
-            let bytes = files[name] ?? Data()
-            let nameData = Data(name.utf8)
-            let local = localHeader(name: nameData, bytes: bytes)
-            central.append(centralHeader(name: nameData, bytes: bytes, offset: locals.count))
-            locals.append(local)
-        }
-        var archive = locals
-        archive.append(central)
-        archive.append(endRecord(count: files.count, centralSize: central.count, centralOffset: locals.count))
-        return archive
-    }
-
-    private static func localHeader(name: Data, bytes: Data) -> Data {
-        var data = Data()
-        append(&data, 0x0403_4B50, width: 4)
-        append(&data, 20, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 4)
-        append(&data, bytes.count, width: 4)
-        append(&data, bytes.count, width: 4)
-        append(&data, name.count, width: 2)
-        append(&data, 0, width: 2)
-        data.append(name)
-        data.append(bytes)
-        return data
-    }
-
-    private static func centralHeader(name: Data, bytes: Data, offset: Int) -> Data {
-        var data = Data()
-        append(&data, 0x0201_4B50, width: 4)
-        append(&data, 20, width: 2)
-        append(&data, 20, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 4)
-        append(&data, bytes.count, width: 4)
-        append(&data, bytes.count, width: 4)
-        append(&data, name.count, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 4)
-        append(&data, offset, width: 4)
-        data.append(name)
-        return data
-    }
-
-    private static func endRecord(count: Int, centralSize: Int, centralOffset: Int) -> Data {
-        var data = Data()
-        append(&data, 0x0605_4B50, width: 4)
-        append(&data, 0, width: 2)
-        append(&data, 0, width: 2)
-        append(&data, count, width: 2)
-        append(&data, count, width: 2)
-        append(&data, centralSize, width: 4)
-        append(&data, centralOffset, width: 4)
-        append(&data, 0, width: 2)
-        return data
-    }
-
-    private static func append(_ data: inout Data, _ value: Int, width: Int) {
-        for shift in 0 ..< width {
-            data.append(UInt8((value >> (8 * shift)) & 0xFF))
-        }
     }
 }
