@@ -27,3 +27,23 @@ struct HotKeyFormatterTests {
         #expect(HotKeyFormatter.spokenString(for: hotKey) == "Command Space")
     }
 }
+
+@MainActor
+@Suite("Shortcuts in menus")
+struct HotKeyMenuStringTests {
+    @Test func modifiersComeInMenuOrderBeforeTheKey() {
+        let hotKey = HotKey(
+            keyCode: UInt16(kVK_RightArrow), modifiers: [.command, .shift, .option, .control])
+        #expect(HotKeyFormatter.string(for: hotKey) == "⌃⌥⇧⌘→")
+    }
+
+    @Test func keysWithoutACharacterHaveASymbolOrName() {
+        #expect(HotKeyFormatter.keyName(UInt16(kVK_Space)) == "Space")
+        #expect(HotKeyFormatter.keyName(UInt16(kVK_Return)) == "↩")
+        #expect(HotKeyFormatter.keyName(UInt16(kVK_F12)) == "F12")
+    }
+
+    @Test func aKeyThatDoesNotExistShowsItsNumber() {
+        #expect(HotKeyFormatter.keyName(500) == "Key 500")
+    }
+}
