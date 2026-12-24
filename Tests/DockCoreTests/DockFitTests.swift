@@ -51,4 +51,33 @@ struct DockFitTests {
         #expect(settle(from: 96, preferred: 96, available: available) { max(300, $0 * 9) + $0 * 14 } != nil)
         #expect(settle(from: 24, preferred: 96, available: available) { max(300, $0 * 9) + $0 * 14 } != nil)
     }
+
+    @Test(arguments: [1.0, 1.5, 2.0])
+    func aFittedRowStaysOnTheDisplayWhereverItIsMagnified(peakScale: Double) throws {
+        let available = 1332.0
+        // Icons around a few wide widgets, whose text stops shrinking.
+        func slots(_ size: Double) -> [DockMagnification.Slot] {
+            let icon = DockMagnification.Slot(width: size * 1.14, growth: 1)
+            let widget = DockMagnification.Slot(
+                width: max(120, size * 3), growth: DockMagnification.widgetGrowth)
+            return Array(repeating: icon, count: 8) + Array(repeating: widget, count: 4)
+                + Array(repeating: icon, count: 3)
+        }
+        func radius(_ size: Double) -> Double { DockMagnification.dockRadiusInSlots * size * 1.14 }
+
+        let size = try #require(
+            settle(from: 80, preferred: 80, available: available) {
+                DockFit.rowLength(slots($0), peakScale: peakScale, radius: radius($0))
+            })
+        #expect(size > DockFit.minimumIconSize)
+
+        let resting = slots(size).reduce(0) { $0 + $1.width }
+        let margin = (available - resting) / 2
+        for pointer in stride(from: -radius(size), through: resting + radius(size), by: 3) {
+            let row = DockMagnification.row(
+                slots(size), pointer: pointer, peakScale: peakScale, radius: radius(size))
+            #expect(row.leadingEdge >= -margin)
+            #expect(row.trailingEdge <= resting + margin)
+        }
+    }
 }

@@ -18,7 +18,7 @@ public enum DockFit {
     /// - Parameters:
     ///   - current: The icon size the row was laid out with.
     ///   - preferred: The user's icon size.
-    ///   - length: The dock's length along its edge at `current`, not magnified.
+    ///   - length: The dock's length along its edge at `current` (see `rowLength`).
     ///   - available: How long the dock may be.
     public static func iconSize(current: Double, preferred: Double, length: Double, available: Double) -> Double {
         guard current > 0, length > 0, available > 0 else { return current }
@@ -31,5 +31,12 @@ public enum DockFit {
         // to the size the user asked for.
         let target = min(fitting, preferred)
         return target >= current + 2 || (target == preferred && target > current) ? target : current
+    }
+
+    /// The length to allow for a row centered on its display, so that neither end leaves the
+    /// display wherever the pointer magnifies it.
+    public static func rowLength(_ slots: [DockMagnification.Slot], peakScale: Double, radius: Double) -> Double {
+        let overhang = DockMagnification.maximumOverhang(slots, peakScale: peakScale, radius: radius)
+        return slots.reduce(0) { $0 + $1.width } + 2 * max(overhang.leading, overhang.trailing)
     }
 }
