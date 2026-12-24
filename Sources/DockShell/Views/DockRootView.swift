@@ -38,6 +38,9 @@ struct DockRootView: View {
             .onChange(of: store.settings.edge) {
                 controller.edgeSettingChanged()
             }
+            .onChange(of: store.settings.iconSize) { old, _ in
+                controller.iconSizeSettingChanged(from: old)
+            }
             .onChange(of: shellState.interactionDepth) { old, new in
                 if old > 0, new == 0 { controller.interactionEnded() }
             }
@@ -108,6 +111,7 @@ struct DockSurfaceView: View {
             hoveredID: shellState.profileBanner == nil ? shellState.hoveredItemID : nil,
             draggedID: shellState.draggingRowID,
             gap: shellState.dropGap,
+            visibleLength: controller.visibleLength,
             geometry: shellState.geometry
         ) {
             DockHitZone()

@@ -51,6 +51,9 @@ public final class DockController {
     /// Watches right-clicks and control-clicks on the dock (see `installContextClickMonitor`).
     var contextClickMonitor: Any?
     private var hideTask: Task<Void, Never>?
+    /// Counts slides on and off screen, so one that was overtaken by another doesn't act
+    /// when it finishes.
+    private var slideSerial = 0
     /// Times the pointer resting at the edge of a full-screen Space, which reveals the dock
     /// there (see `DockController+FullScreen.swift`).
     var edgeHold = EdgeHold()
@@ -242,6 +245,19 @@ public final class DockController {
         }
     }
 
+    /// Called by the root view's `onChange(of: settings.iconSize)`. While the icons are at a
+    /// fitted size, a bigger choice alone doesn't change the layout, so nothing else would
+    /// check whether there's room for it.
+    func iconSizeSettingChanged(from old: Double) {
+        guard let fitted = shellState.fittedIconSize, min(old, fitted) == fittedSettings.iconSize else { return }
+        fitIconSize()
+    }
+
+    /// How much of the display's edge the dock's window can cover.
+    var visibleLength: CGFloat {
+        targetScreen.map { edge.axis.length(of: $0.visibleFrame.size) } ?? .infinity
+    }
+
     /// Keep the window from shrinking for `duration`, then fit it to the content again.
     func holdFrameSize(for duration: Duration) {
         let held = frameHold ?? contentSize
@@ -271,9 +287,12 @@ public final class DockController {
         DockPlacement.shownFrame(contentSize: frameSize, visibleFrame: screen.visibleFrame, edge: edge)
     }
 
-    /// Frame for the panel when hidden: just past the dock's edge of the screen.
+    /// Frame for the panel when hidden: just past the dock's edge of the screen, or where it
+    /// is when shown if another display is there.
     private func hiddenFrame(on screen: NSScreen) -> NSRect {
-        DockPlacement.hiddenFrame(contentSize: frameSize, on: screen.placementScreen, edge: edge)
+        DockPlacement.hiddenFrame(
+            contentSize: frameSize, on: screen.placementScreen, edge: edge,
+            among: NSScreen.screens.map(\.placementScreen))
     }
 
     /// Zero when Reduce Motion is on, so a slide still runs its completion handler
@@ -471,6 +490,8 @@ public final class DockController {
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         shellState.isVisible = true
+        slideSerial += 1
+        let slide = slideSerial
         NSAnimationContext.runAnimationGroup(
             { context in
                 context.duration = self.dockMotionDuration(0.22)
@@ -482,7 +503,8 @@ public final class DockController {
                 // The dock slid in under a pointer that may not move again for a while
                 // (it's resting on the edge that revealed it); magnify without waiting.
                 MainActor.assumeIsolated {
-                    guard self.shellState.isVisible else { return }
+                    guard slide == self.slideSerial, self.shellState.isVisible else { return }
+                    self.settleAfterSlide()
                     self.pointerMoved(to: self.layoutPoint(fromScreen: NSEvent.mouseLocation))
                 }
             })
@@ -504,6 +526,8 @@ public final class DockController {
         guard !shellState.isInteracting, shellState.draggingRowID == nil else { return }
         shellState.isVisible = false
         resetMagnification()
+        slideSerial += 1
+        let slide = slideSerial
         NSAnimationContext.runAnimationGroup(
             { context in
                 context.duration = self.dockMotionDuration(0.2)
@@ -513,11 +537,24 @@ public final class DockController {
             },
             completionHandler: {
                 MainActor.assumeIsolated {
-                    guard !self.shellState.isVisible else { return }
+                    guard slide == self.slideSerial else { return }
+                    guard !self.shellState.isVisible else {
+                        // Leaving a full-screen Space put the dock back on screen meanwhile.
+                        self.settleAfterSlide()
+                        return
+                    }
                     panel.orderOut(nil)
                     self.endFullScreenReveal()
                 }
             })
+    }
+
+    /// Put the shown dock exactly where it belongs once a slide is over. The slide was headed
+    /// for the frame that was right when it began; the dock may have changed size or display
+    /// since.
+    private func settleAfterSlide() {
+        applyFrame(animated: false)
+        panel?.alphaValue = 1
     }
 
     /// Start the countdown to hide, after the auto-hide delay unless `delay` (in seconds)
@@ -530,7 +567,7 @@ public final class DockController {
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self else { return }
-            if pointerIsOverDock {
+            if pointerIsOverDock || pointerIsAtRevealEdge {
                 scheduleHide()
                 return
             }
@@ -567,6 +604,14 @@ public final class DockController {
         // dock's own hit zone once the layout has produced one.
         let zone = (hitZoneOnScreen ?? panel.frame).insetBy(dx: -4, dy: -4)
         return DockPlacement.reachingScreenEdge(zone, of: screen.frame, edge: edge).contains(NSEvent.mouseLocation)
+    }
+
+    /// True when the pointer is on the edge that reveals the dock, anywhere along it. The dock
+    /// stays up meanwhile: past the dock's ends it would otherwise hide, and be revealed again
+    /// by the next move, over and over.
+    private var pointerIsAtRevealEdge: Bool {
+        guard let screen = targetScreen else { return false }
+        return DockPlacement.isAtRevealEdge(NSEvent.mouseLocation, of: screen.frame, edge: edge)
     }
 
     /// The pointer is watched everywhere while there's an edge that can reveal the dock:
@@ -610,7 +655,7 @@ public final class DockController {
         guard let screen = targetScreen else { return }
         let location = NSEvent.mouseLocation
         if shellState.isVisible, hidesWhenPointerLeaves {
-            if !pointerIsOverDock, hideTask == nil || hideTask?.isCancelled == true {
+            if !pointerIsOverDock, !pointerIsAtRevealEdge, hideTask == nil || hideTask?.isCancelled == true {
                 scheduleHide()
             }
             return

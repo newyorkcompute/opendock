@@ -42,6 +42,11 @@ public final class DockShellState {
     /// `DockController+DragOff.swift`).
     @ObservationIgnored var dragOffRemoval = DragOffRemoval()
 
+    /// The row item the mouse button last went down on, and where on it (as for
+    /// `dragGrabOffset`): the one a drag picks up, however far the pointer gets before the
+    /// drag is first heard of. Nil when the press wasn't on an item.
+    @ObservationIgnored var pressedItem: (id: DockRowItemID, grabOffset: CGPoint)?
+
     /// Where on the dragged item it was picked up: its center relative to the pointer, in
     /// the layout's coordinates, for placing the "Remove" label and the poof on the icon.
     @ObservationIgnored var dragGrabOffset: CGPoint = .zero

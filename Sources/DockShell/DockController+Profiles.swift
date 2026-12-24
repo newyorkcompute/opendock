@@ -35,7 +35,8 @@ extension DockController {
         }
         showProfileBanner(profiles[newIndex].name)
 
-        if store.settings.autoHide, !shellState.isVisible {
+        // Also when an earlier switch is what's showing the dock: this one gets its full time.
+        if store.settings.autoHide, !shellState.isPointerInside {
             reveal()
             scheduleHide(after: Self.profilePeekDuration)
         }

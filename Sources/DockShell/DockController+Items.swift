@@ -198,12 +198,31 @@ extension DockController {
         return droppedFileURLs(info).isEmpty
     }
 
-    /// The dragged item is the one under the drag when it first shows up: the drag starts
-    /// a few points from where the mouse went down on it. Pinned items, running apps, and
-    /// recent apps can all be dragged; the Trash can't.
+    /// The mouse button went down at `location` in one of the app's windows: remember the row
+    /// item it's on, if any, in case this starts a drag.
+    func notePress(inWindow windowNumber: Int, at location: NSPoint) {
+        shellState.pressedItem = nil
+        guard let panel, panel.windowNumber == windowNumber,
+            let point = layoutPoint(fromScreen: panel.convertPoint(toScreen: location)),
+            let id = shellState.geometry.anyItem(at: point)
+        else { return }
+        shellState.pressedItem = (id, grabOffset(of: id, at: point))
+    }
+
+    /// The center of `id` relative to `location`, both in the layout's coordinates.
+    private func grabOffset(of id: DockRowItemID, at location: CGPoint) -> CGPoint {
+        guard let frame = shellState.geometry.itemFrames.first(where: { $0.id == id })?.frame else { return .zero }
+        return CGPoint(x: frame.midX - location.x, y: frame.midY - location.y)
+    }
+
+    /// The dragged item is the one the mouse went down on. By the time the drag first shows
+    /// up, a quick one can already be over a neighbor, so the item under it is only used if
+    /// the press wasn't seen. Pinned items, running apps, and recent apps can all be dragged;
+    /// the Trash can't.
     private func beginReorder(at location: CGPoint) -> Bool {
         let geometry = shellState.geometry
-        guard let id = geometry.anyItem(at: location), id.dragItem != nil,
+        let pressed = shellState.pressedItem
+        guard let id = pressed?.id ?? geometry.anyItem(at: location), id.dragItem != nil,
             let index = homeIndex(of: id),
             let slot = geometry.restingSlots.first(where: { $0.id == id })
         else { return false }
@@ -213,11 +232,7 @@ extension DockController {
         shellState.dropGap = DockDropGap(position: CGFloat(index), open: 1, width: slot.width, growth: slot.growth)
         shellState.hoveredItemID = nil
         // Where on the item it was picked up, for labeling the dragged icon off the dock.
-        if let frame = geometry.itemFrames.first(where: { $0.id == id })?.frame {
-            shellState.dragGrabOffset = CGPoint(x: frame.midX - location.x, y: frame.midY - location.y)
-        } else {
-            shellState.dragGrabOffset = .zero
-        }
+        shellState.dragGrabOffset = pressed?.grabOffset ?? grabOffset(of: id, at: location)
         return true
     }
 
