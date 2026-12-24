@@ -8,7 +8,8 @@ name: Release
 # attested or released.
 #
 # Signing and notarization run only when their secrets exist (see RELEASING.md);
-# without them the app is ad-hoc signed. Sparkle's appcast is signed only when
+# without them the app is signed with the self-signed certificate
+# from scripts/make-release-keys.sh, or ad hoc when that is missing too. Sparkle's appcast is signed only when
 # SPARKLE_PRIVATE_KEY exists; without it the release still publishes and the step logs
 # a warning.
 
@@ -51,7 +52,7 @@ jobs:
       notarized: ${{ steps.notarize.outcome == 'success' }}
       appcast: ${{ steps.appcast.outputs.signed }}
     env:
-      HAS_SIGNING_CERT: ${{ secrets.DEVELOPER_ID_CERT_P12 != '' && secrets.DEVELOPER_ID_CERT_PASSWORD != '' }}
+      HAS_SIGNING_CERT: ${{ (secrets.DEVELOPER_ID_CERT_P12 != '' && secrets.DEVELOPER_ID_CERT_PASSWORD != '') || (secrets.SELF_SIGNED_CERT_P12 != '' && secrets.SELF_SIGNED_CERT_PASSWORD != '') }}
       HAS_NOTARY_CREDS: ${{ (secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '') || (secrets.NOTARY_API_KEY != '' && secrets.NOTARY_API_KEY_ID != '' && secrets.NOTARY_API_ISSUER_ID != '') }}
     steps:
       - uses: actions/checkout@v7
@@ -91,12 +92,13 @@ jobs:
           SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
         run: scripts/resolve-sparkle-public-key.sh
 
-      - name: Import Developer ID certificate
+      - name: Import signing certificate
         id: signing
         if: env.HAS_SIGNING_CERT == 'true'
         env:
-          DEVELOPER_ID_CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
-          DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          # Developer ID when there is one, otherwise the self-signed certificate.
+          SIGNING_CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 || secrets.SELF_SIGNED_CERT_P12 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_P12 != '' && secrets.DEVELOPER_ID_CERT_PASSWORD || secrets.SELF_SIGNED_CERT_PASSWORD }}
         run: ./.github/scripts/import-signing-cert.sh
 
       - name: Build app
@@ -120,10 +122,14 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           codesign -dvv "$APP" 2>&1 | grep -E '^(Identifier|Authority|Signature|TeamIdentifier|Timestamp|Runtime)'
 
+      # Never publish an app that can't start.
+      - name: Launch app
+        run: scripts/smoke-test.sh
+
       - name: Notarize and staple
         id: notarize
         # Notarizing takes minutes and uses Apple's service, so PR dry runs skip it.
-        if: steps.signing.outcome == 'success' && env.HAS_NOTARY_CREDS == 'true' && github.event_name != 'pull_request'
+        if: steps.signing.outputs.developer_id == 'true' && env.HAS_NOTARY_CREDS == 'true' && github.event_name != 'pull_request'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -163,7 +169,7 @@ jobs:
       - name: Summary
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          SIGNED: ${{ steps.signing.outcome == 'success' }}
+          SIGNED: ${{ steps.signing.outputs.developer_id == 'true' }}
           NOTARIZED: ${{ steps.notarize.outcome == 'success' }}
           APPCAST: ${{ steps.appcast.outputs.signed }}
         run: |
@@ -235,8 +241,8 @@ jobs:
             if [[ "$NOTARIZED" != true ]]; then
               echo "> [!IMPORTANT]"
               echo "> This build is not notarized by Apple, so macOS blocks it on first launch."
-              echo "> Right-click \`OpenDock.app\` and choose **Open**, then confirm (on macOS 15+, if"
-              echo "> there's no Open button, allow it in **System Settings > Privacy & Security**), or run:"
+              echo "> Open it once, dismiss the warning, then click **Open Anyway** in"
+              echo "> **System Settings > Privacy & Security**, or run:"
               echo ">"
               echo "> \`\`\`sh"
               echo "> xattr -dr com.apple.quarantine /Applications/OpenDock.app"

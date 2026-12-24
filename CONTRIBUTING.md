@@ -93,7 +93,7 @@ runtime, as releases are), and `codesign -dv /Applications/OpenDock.app` shows
 If macOS asks whether `codesign` may use the key, click **Always Allow** (or run the
 `set-key-partition-list` line above once). A self-signed certificate is only for your own
 Mac: Gatekeeper still treats
-the app as unsigned anywhere else, so releases use a Developer ID (see
+the app as unsigned anywhere else. Releases have a certificate of their own (see
 [RELEASING.md](RELEASING.md#signing-and-notarization)).
 
 To watch the app's logs while it runs:
@@ -276,7 +276,7 @@ Dockset's (or any other app's) icons, artwork, or marketing copy.
 - Link the issue it addresses (`Fixes #123`).
 - Run `make test` and `make lint`, and make sure the build has no new warnings.
 - For visible changes, include a screenshot or a short screen recording.
-- CI (`Build & test` and `Universal release build`) must pass before merging.
+- CI (`Build & test`) must pass before merging.
 - We squash-merge every pull request, so the PR title becomes the commit message on `main`.
   Write it as a short summary in the imperative mood, for example "Add a Weather widget".
   You don't need to tidy up your branch's individual commits.

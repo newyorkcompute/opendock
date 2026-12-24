@@ -14,7 +14,9 @@ public final class AppIconProvider {
     public func icon(for url: URL) -> NSImage {
         let key = url.standardizedFileURL
         if let cached = cache[key] { return cached }
-        let image = NSWorkspace.shared.icon(forFile: key.path)
+        // The icon of a symbolic link has a shortcut arrow on it, and /Applications/Safari.app
+        // can be one.
+        let image = NSWorkspace.shared.icon(forFile: key.resolvingSymlinksInPath().path)
         // Ask for the largest representation so Retina rendering stays crisp
         // regardless of the slider value.
         image.size = NSSize(width: 256, height: 256)

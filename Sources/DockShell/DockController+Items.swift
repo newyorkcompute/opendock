@@ -80,7 +80,7 @@ extension DockController {
         guard isReorder else {
             // Files already in the dock have nowhere to go in it but the Trash, or a widget.
             if addableURLs(files).isEmpty { return [] }
-            let width = DockRowMetrics(settings: store.settings).dropGapWidth
+            let width = DockRowMetrics(settings: fittedSettings).dropGapWidth
             let index = fileDropIndex(at: location, gapWidth: width)
             shellState.dropIndex = index
             moveDropGap(to: index, width: width)

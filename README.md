@@ -11,7 +11,7 @@
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
 ![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
 
-[Features](#features) · [Widgets](#widgets) · [Build and run](#build-and-run) ·
+[Install](#install) · [Features](#features) · [Widgets](#widgets) · [Build and run](#build-and-run) ·
 [Writing a widget](#writing-a-widget) · [Contributing](#contributing)
 
 </div>
@@ -19,19 +19,28 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/dock-magnification.png">
-    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock on a macOS desktop. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Mail, Messages, Calendar, Notes, Music, and System Settings, then the Calendar, Clock, and Battery widgets, Safari, and a Downloads folder.">
+    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Safari, Mail, Messages, Music, and Notes, then the Weather, Clock, Stocks, and Focus Timer widgets, a Downloads folder, and the Trash.">
   </picture>
 </p>
 
-> [!NOTE]
-> OpenDock is an early MVP. It requires macOS 15 or later, and there are no prebuilt
-> releases yet, so for now you [build it from source](#build-and-run). Releases won't be
-> notarized at first, so macOS blocks them until you allow them. Before you do, you can check
-> that a zip was built by this repo's CI with
-> `gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
-> (see [Releasing](RELEASING.md#verifying-a-download)).
+## Install
 
-OpenDock is a floating dock panel at the bottom of your screen. It holds apps, folders,
+OpenDock is an early preview for macOS 15 or later, on Apple silicon and Intel.
+
+1. Download `OpenDock-<version>.zip` from
+   [Releases](https://github.com/newyorkcompute/opendock/releases), unzip it, and move
+   `OpenDock.app` to your Applications folder. If no release is listed yet,
+   [build it from source](#build-and-run).
+2. Open it. It isn't notarized by Apple yet, so macOS blocks it the first time: dismiss the
+   warning, go to **System Settings > Privacy & Security**, scroll down, and click **Open
+   Anyway**.
+3. Look for the dock icon in the menu bar. Settings, profiles, and Quit are there.
+
+To check first that the zip was built by this repo's CI, run
+`gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
+(see [Releasing](RELEASING.md#verifying-a-download)).
+
+OpenDock is a floating dock panel at the bottom or side of your screen. It holds apps, folders,
 spacers, and small live widgets. It runs as a menu bar app and does not replace Apple's
 Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired by [Dockset](https://dockset.app).
 
@@ -40,7 +49,7 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/dock-hover-mail.png" alt="The pointer over Mail: Mail and its neighbors are magnified, and a Mail label floats above it."></td>
-    <td width="50%"><img src="docs/assets/dock-hover-end.png" alt="The pointer over the Downloads folder at the end of the dock: Downloads and Safari are magnified, with a Downloads label above. The Clock and Battery widgets sit beside them."></td>
+    <td width="50%"><img src="docs/assets/dock-hover-end.png" alt="The pointer over the Downloads folder near the end of the dock: Downloads and the Trash are magnified, with a Downloads label above. The Focus Timer widget sits beside them."></td>
   </tr>
   <tr>
     <td>Icons near the pointer grow with a smooth falloff and push their neighbors aside.</td>
@@ -48,7 +57,8 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
   </tr>
 </table>
 
-- Floating dock with Liquid Glass on macOS 26, and Frosted or Solid materials as alternatives
+- Floating dock at the bottom, left, or right of the screen, on the display you choose
+- Liquid Glass on macOS 26 and later, with Frosted or Solid materials as alternatives
 - Apps, folders and files, small or regular spacers, and dividers. Click a divider for
   quick settings (hiding, magnification, position), like the Dock's separators
 - Click and hold a folder (or choose Browse from its menu) to see what's in it: open items,
@@ -62,7 +72,9 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 - Magnification like the Dock's: icons near the pointer grow with a smooth falloff and
   push their neighbors aside, with an adjustable size and a name label above the hovered item.
   Widget tiles grow along with them, more gently, and stay sharp
-- Auto-hide with a configurable delay. In full-screen apps, hold the pointer at the bottom
+- Fits itself to the screen: when the dock gets too long, its icons shrink, and grow back
+  when there's room
+- Auto-hide with a configurable delay. In full-screen apps, hold the pointer at the dock's
   edge for a moment to show the dock, like Apple's Dock
 - Optionally hides Apple's Dock while it runs, and puts your Dock settings back when it quits
 - Drag items in the dock to reorder them, and drop apps or folders from Finder to add them.
@@ -82,7 +94,9 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
   along it, Return opens, Space browses a folder or opens a widget, Delete removes, Escape
   puts the keyboard back. The selection is announced to VoiceOver
 - Widgets: Clock, Battery, Calendar, System Activity, Weather, Now Playing, Time Progress, Network,
-  Reminders, Focus Timer, Countdown, Stopwatch, Alarm, Sticky Note, Stocks, Shortcuts, and AirDrop
+  Reminders, Focus Timer, Countdown, Stopwatch, Alarm, Sticky Note, Stocks, Shortcuts, and AirDrop, plus
+  [scripted ones](docs/scripted-widgets.md) you write in JavaScript
+- Checks for updates by itself, or from the menu bar
 - Settings window with General, Profiles, Dock Items, Widgets, and About tabs
 - Export and import your layout as JSON
 - Launch at login
@@ -93,7 +107,8 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 ## Widgets
 
 <p align="center">
-  <img src="docs/assets/dock-widgets.png" width="340" alt="The Calendar, Clock, and Battery tiles in the dock: Sun 4 with Oct 4 and Tap to allow, 8:17 PM with Sun 4, and 100% with Charging.">
+  <img src="docs/assets/dock-widgets-live.png" width="820" alt="Four widget tiles in the dock: Weather with 60° and rain in New York, Stocks with Apple's price and a chart of the day, Network with download and upload speeds, and System Activity with 17% CPU and rings for memory and disk.">
+  <img src="docs/assets/dock-widgets-time.png" width="820" alt="Five widget tiles in the dock: Focus Timer at 25:00, Countdown with 7 days and 15 hours to New Year, Time Progress with bars for the year, month and day, a yellow Sticky Note that says Ship it! Then take a nap, and AirDrop.">
 </p>
 
 Widgets are small live tiles that sit in the dock next to your apps. Click one to open a
@@ -331,11 +346,8 @@ validates its saved settings against the schema, and adds it to the widget docs;
 Tracked as [GitHub issues](https://github.com/newyorkcompute/opendock/issues); the ones
 labeled `good first issue` are self-contained. Highlights:
 
-- More widgets: Reminders, Timer
-- Left and right screen edges
-- Notification badges
-- Minimized windows in the dock
-- Automatic updates are wired up with Sparkle; publishing the appcast needs the key in [RELEASING.md](RELEASING.md)
+- Notarized releases, so the first open needs no extra step
+- Clickable [scripted widgets](docs/scripted-widgets.md): scripts can draw, fetch, and store, but not react to clicks yet
 - Homebrew cask
 
 ## Contributing
