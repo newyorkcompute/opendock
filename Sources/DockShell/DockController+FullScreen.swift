@@ -70,7 +70,7 @@ extension DockController {
         guard let panel, !isRevealedOverFullScreen else { return }
         isRevealedOverFullScreen = true
         hasLeftFullScreenReveal = false
-        panel.joinsFullScreenSpaces = true
+        panel.joinFullScreenSpaces()
         updateEdgeMonitors()
         if shellState.isVisible {
             // Auto-hide is off: the panel sits at its shown frame, which this Space never
@@ -90,7 +90,6 @@ extension DockController {
         isRevealedOverFullScreen = false
         hasLeftFullScreenReveal = true
         panel.orderOut(nil)
-        panel.joinsFullScreenSpaces = false
         cancelScheduledHide()
         resetMagnification()
         shellState.isVisible = !store.settings.autoHide
@@ -98,16 +97,17 @@ extension DockController {
     }
 
     /// Once the full-screen Space the dock was called up on is gone, put the dock back where
-    /// the auto-hide setting wants it: shown, or off screen.
+    /// the auto-hide setting wants it: shown, or off screen. That takes a new panel, since the
+    /// one that was there would show on full-screen Spaces from now on.
     func leftFullScreenSpace() {
-        guard hasLeftFullScreenReveal, let panel else { return }
+        guard hasLeftFullScreenReveal, let hostingView else { return }
         hasLeftFullScreenReveal = false
-        panel.joinsFullScreenSpaces = false
+        let panel = replacePanel(hosting: hostingView)
         applyFrame(animated: false)
         panel.alphaValue = shellState.isVisible ? 1 : 0
         panel.orderFrontRegardless()
-        // An auto-hidden panel goes in and out unseen: it would otherwise go on reporting that
-        // it's on the full-screen Space whenever that's the active one.
+        // An auto-hidden panel goes in and out unseen, so that it's on the regular Spaces and
+        // can tell when the active one isn't among them.
         if !shellState.isVisible { panel.orderOut(nil) }
     }
 
@@ -125,6 +125,8 @@ extension DockController {
     /// hide it so the edge hold can bring it back.
     private func activeSpaceChanged() {
         cancelEdgeHold()
+        // Keyboard control doesn't carry over to the panel's replacement.
+        if isRevealedOverFullScreen { endKeyboardNavigation() }
         endFullScreenReveal()
         leftFullScreenSpace()
         fullScreenMayHaveChanged()

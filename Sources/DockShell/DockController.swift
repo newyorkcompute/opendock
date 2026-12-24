@@ -205,6 +205,20 @@ public final class DockController {
         hostingView = nil
     }
 
+    /// Move the dock's content to a new panel, for when the old one can't be put right (see
+    /// `DockPanel.joinFullScreenSpaces`). The caller places it and orders it in.
+    func replacePanel(hosting: NSView) -> DockPanel {
+        let old = panel
+        old?.orderOut(nil)
+        old?.contentView = nil
+        let new = DockPanel()
+        if let old { new.setFrame(old.frame, display: false) }
+        new.contentView = hosting
+        panel = new
+        old?.close()
+        return new
+    }
+
     // MARK: - Geometry
 
     /// Called by the root view whenever its natural size changes.
@@ -495,6 +509,12 @@ public final class DockController {
         guard let panel, let screen = targetScreen else { return }
         hideTask?.cancel()
         guard !shellState.isVisible else { return }
+        guard !hasLeftFullScreenReveal else {
+            // The panel can't go back in on this Space without staying there. The dock is
+            // shown once it's left.
+            shellState.isVisible = true
+            return
+        }
         panel.setFrame(hiddenFrame(on: screen), display: false)
         panel.alphaValue = 0
         panel.orderFrontRegardless()

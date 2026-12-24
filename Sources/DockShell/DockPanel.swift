@@ -7,30 +7,13 @@ import SwiftUI
 /// without stealing focus from whatever the user is working in, exactly like
 /// Apple's Dock.
 final class DockPanel: NSPanel {
-    /// Stays off full-screen Spaces, so the dock never covers a video or presentation. Saying
-    /// so with `.fullScreenNone` matters: leaving `.fullScreenAuxiliary` out isn't enough for
-    /// a floating panel on macOS 27.
-    private static let regularBehavior: NSWindow.CollectionBehavior = [
-        .canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone,
-    ]
-
-    /// Whether the panel may appear on full-screen Spaces. `DockController+FullScreen.swift`
-    /// turns this on while the pointer, held at the edge, has called the dock up over one.
-    /// Order the panel out before turning it off: it stays on the Space it's on otherwise.
-    var joinsFullScreenSpaces = false {
-        didSet {
-            // On macOS 27 a stationary panel keeps to the full-screen behavior it had, so
-            // that only changes while the panel isn't stationary.
-            var behavior = Self.regularBehavior.subtracting(.stationary)
-            if joinsFullScreenSpaces {
-                behavior.remove(.fullScreenNone)
-                behavior.insert(.fullScreenAuxiliary)
-                collectionBehavior = behavior
-            } else {
-                collectionBehavior = behavior
-                collectionBehavior = Self.regularBehavior
-            }
-        }
+    /// Lets the panel onto full-screen Spaces, to call the dock up over one (see
+    /// `DockController+FullScreen.swift`). There's no way back: on macOS 27 a window that has
+    /// been on a full-screen Space shows on them from then on, whatever its collection behavior
+    /// says later. A panel that has done this has to be replaced to keep the dock off them.
+    func joinFullScreenSpaces() {
+        // `.stationary` goes too: a stationary panel keeps to the full-screen behavior it had.
+        collectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .fullScreenAuxiliary]
     }
 
     init() {
@@ -42,7 +25,10 @@ final class DockPanel: NSPanel {
         )
         isFloatingPanel = true
         level = .floating
-        collectionBehavior = Self.regularBehavior
+        // Stays off full-screen Spaces, so the dock never covers a video or presentation. It
+        // takes `.fullScreenNone` to say so: leaving `.fullScreenAuxiliary` out isn't enough
+        // on macOS 27.
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false // the content draws its own shadow so it follows the rounded shape
