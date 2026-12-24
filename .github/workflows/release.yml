@@ -120,6 +120,10 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           codesign -dvv "$APP" 2>&1 | grep -E '^(Identifier|Authority|Signature|TeamIdentifier|Timestamp|Runtime)'
 
+      # Never publish an app that can't start.
+      - name: Launch app
+        run: scripts/smoke-test.sh
+
       - name: Notarize and staple
         id: notarize
         # Notarizing takes minutes and uses Apple's service, so PR dry runs skip it.

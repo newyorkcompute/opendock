@@ -81,6 +81,20 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           scripts/verify-archs.sh "$APP/Contents/MacOS/OpenDock" arm64 x86_64
 
+      # Signature checks pass on a bundle dyld refuses to load, so launch it too.
+      - name: Launch app
+        env:
+          OPENDOCK_SMOKE_SCREENSHOT: build/smoke/launch.png
+        run: scripts/smoke-test.sh
+
+      - name: Upload launch screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-screenshot
+          path: build/smoke/
+          if-no-files-found: ignore
+
   universal:
     name: Universal release build
     runs-on: macos-26
