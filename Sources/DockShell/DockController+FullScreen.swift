@@ -11,9 +11,10 @@ import DockCore
 extension DockController {
     /// Whether the active Space on the dock's display belongs to a full-screen app. While
     /// the panel hasn't joined one on purpose, the only Space it can't be on is one of those.
+    /// Once it has left one, it can't tell until the Space changes, so that's remembered.
     var isOnFullScreenSpace: Bool {
         guard let panel, !isRevealedOverFullScreen else { return false }
-        return !panel.isOnActiveSpace
+        return hasLeftFullScreenReveal || !panel.isOnActiveSpace
     }
 
     /// Called by the root view's `onChange(of: settings.revealInFullScreen)`.
@@ -68,6 +69,7 @@ extension DockController {
     func revealOverFullScreen() {
         guard let panel, !isRevealedOverFullScreen else { return }
         isRevealedOverFullScreen = true
+        hasLeftFullScreenReveal = false
         panel.joinsFullScreenSpaces = true
         updateEdgeMonitors()
         if shellState.isVisible {
@@ -79,26 +81,34 @@ extension DockController {
         reveal()
     }
 
-    /// Take the panel back off the full-screen Space, if it had joined one, and put the dock
-    /// back where the auto-hide setting wants it: off screen, or shown on the regular Spaces.
-    /// Not animated; it's called once the dock has slid out or the Space has changed.
+    /// Take the panel back off the full-screen Space, if it had joined one. The panel stays
+    /// out until that Space is left (see `leftFullScreenSpace`), though with auto-hide off the
+    /// dock counts as shown: it is, on the regular Spaces. Not animated; it's called once the
+    /// dock has slid out or the Space has changed.
     func endFullScreenReveal() {
         guard isRevealedOverFullScreen, let panel else { return }
         isRevealedOverFullScreen = false
+        hasLeftFullScreenReveal = true
         panel.orderOut(nil)
         panel.joinsFullScreenSpaces = false
         cancelScheduledHide()
         resetMagnification()
-        if store.settings.autoHide {
-            shellState.isVisible = false
-        } else {
-            shellState.isVisible = true
-            panel.alphaValue = 1
-            applyFrame(animated: false)
-            panel.orderFrontRegardless()
-        }
+        shellState.isVisible = !store.settings.autoHide
         updateEdgeMonitors()
-        checkFullScreenAgainSoon()
+    }
+
+    /// Once the full-screen Space the dock was called up on is gone, put the dock back where
+    /// the auto-hide setting wants it: shown, or off screen.
+    func leftFullScreenSpace() {
+        guard hasLeftFullScreenReveal, let panel else { return }
+        hasLeftFullScreenReveal = false
+        panel.joinsFullScreenSpaces = false
+        applyFrame(animated: false)
+        panel.alphaValue = shellState.isVisible ? 1 : 0
+        panel.orderFrontRegardless()
+        // An auto-hidden panel goes in and out unseen: it would otherwise go on reporting that
+        // it's on the full-screen Space whenever that's the active one.
+        if !shellState.isVisible { panel.orderOut(nil) }
     }
 
     func observeSpaces() {
@@ -115,13 +125,14 @@ extension DockController {
     /// hide it so the edge hold can bring it back.
     private func activeSpaceChanged() {
         cancelEdgeHold()
-        if isRevealedOverFullScreen { endFullScreenReveal() }
+        endFullScreenReveal()
+        leftFullScreenSpace()
         fullScreenMayHaveChanged()
         checkFullScreenAgainSoon()
     }
 
-    /// The Space changes before an app has finished going into full screen, and a panel that
-    /// just left a Space may not say so at once, so look again when that's over.
+    /// The Space changes before an app has finished going into full screen, so look again when
+    /// that's over.
     private func checkFullScreenAgainSoon() {
         spaceSettleTask?.cancel()
         spaceSettleTask = Task { [weak self] in

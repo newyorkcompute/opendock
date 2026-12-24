@@ -19,14 +19,17 @@ final class DockPanel: NSPanel {
     /// Order the panel out before turning it off: it stays on the Space it's on otherwise.
     var joinsFullScreenSpaces = false {
         didSet {
-            var behavior = Self.regularBehavior
+            // On macOS 27 a stationary panel keeps to the full-screen behavior it had, so
+            // that only changes while the panel isn't stationary.
+            var behavior = Self.regularBehavior.subtracting(.stationary)
             if joinsFullScreenSpaces {
-                // On macOS 27 a stationary panel that started with `.fullScreenNone` never
-                // joins a full-screen Space, so that goes too while it's on one.
-                behavior.subtract([.fullScreenNone, .stationary])
+                behavior.remove(.fullScreenNone)
                 behavior.insert(.fullScreenAuxiliary)
+                collectionBehavior = behavior
+            } else {
+                collectionBehavior = behavior
+                collectionBehavior = Self.regularBehavior
             }
-            collectionBehavior = behavior
         }
     }
 

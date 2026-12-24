@@ -60,6 +60,9 @@ public final class DockController {
     var edgeHoldTask: Task<Void, Never>?
     /// True while the panel has joined a full-screen Space to show the dock over it.
     var isRevealedOverFullScreen = false
+    /// True from when the dock has gone from a full-screen Space it was called up on until
+    /// that Space is left. The panel stays ordered out meanwhile.
+    var hasLeftFullScreenReveal = false
     var spaceObserver: (any NSObjectProtocol)?
     /// Checks for a full-screen Space again once a change of Space has settled.
     var spaceSettleTask: Task<Void, Never>?
@@ -166,6 +169,7 @@ public final class DockController {
         hideTask?.cancel()
         cancelEdgeHold()
         isRevealedOverFullScreen = false
+        hasLeftFullScreenReveal = false
         settleTask?.cancel()
         frameHoldTask?.cancel()
         profileBannerTask?.cancel()
@@ -358,6 +362,8 @@ public final class DockController {
             )
             // Hover state refers to where the dock used to be.
             resetMagnification()
+            // Another display has its own Space.
+            leftFullScreenSpace()
             // The new display may be showing a full-screen Space.
             updateEdgeMonitors()
         }
