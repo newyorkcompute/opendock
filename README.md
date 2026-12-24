@@ -107,7 +107,8 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 ## Widgets
 
 <p align="center">
-  <img src="docs/assets/dock-widgets.png" width="340" alt="The Calendar, Clock, and Battery tiles in the dock: Sun 4 with Oct 4 and Tap to allow, 8:17 PM with Sun 4, and 100% with Charging.">
+  <img src="docs/assets/dock-widgets-live.png" width="820" alt="Four widget tiles in the dock: Weather with 60° and rain in New York, Stocks with Apple's price and a chart of the day, Network with download and upload speeds, and System Activity with 17% CPU and rings for memory and disk.">
+  <img src="docs/assets/dock-widgets-time.png" width="820" alt="Five widget tiles in the dock: Focus Timer at 25:00, Countdown with 7 days and 15 hours to New Year, Time Progress with bars for the year, month and day, a yellow Sticky Note that says Ship it! Then take a nap, and AirDrop.">
 </p>
 
 Widgets are small live tiles that sit in the dock next to your apps. Click one to open a
