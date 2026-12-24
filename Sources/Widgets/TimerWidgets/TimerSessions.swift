@@ -2,6 +2,19 @@ import DockCore
 import Foundation
 import SystemServices
 
+/// The notifications and sounds the time widgets make: `WidgetNotifier` in the app, a
+/// recording in tests.
+protocol TimerAlerts {
+    func requestAuthorizationIfNeeded()
+    func post(title: String, body: String, identifier: String, sound: Bool)
+    func withdraw(identifier: String)
+    func chime()
+    func startRinging()
+    func stopRinging()
+}
+
+extension WidgetNotifier: TimerAlerts {}
+
 /// The live state of every time widget in the dock, keyed by the dock item that owns it, so
 /// a tile's timer survives the tile being redrawn, magnified, or hidden with the dock.
 /// Timers live in memory only: quitting OpenDock stops them. Settings (durations, the alarm
@@ -60,7 +73,9 @@ final class TimerSessions {
     @ObservationIgnored private var countdowns: [UUID: CountdownRequest] = [:]
     @ObservationIgnored private var sleeper: Task<Void, Never>?
 
-    /// The current time; tests could swap it.
+    @ObservationIgnored private let alerts: any TimerAlerts
+
+    /// The current time; tests set it.
     @ObservationIgnored var now: () -> Date = Date.init
 
     /// What an alarm needs besides its schedule, which the book keeps.
@@ -70,7 +85,9 @@ final class TimerSessions {
         var disable: () -> Void
     }
 
-    init() {}
+    init(alerts: any TimerAlerts = WidgetNotifier.shared) {
+        self.alerts = alerts
+    }
 
     // MARK: Focus timer
 
@@ -94,7 +111,7 @@ final class TimerSessions {
         timer.toggle(at: now())
         focusTimers[id] = timer
         if timer.isRunning, focusOptions[id]?.notify ?? true {
-            WidgetNotifier.shared.requestAuthorizationIfNeeded()
+            alerts.requestAuthorizationIfNeeded()
         }
         reschedule()
     }
@@ -170,7 +187,7 @@ final class TimerSessions {
             alarmBook.set(request.id, schedule: request.schedule, now: now)
         }
         if mayPrompt, !requests.isEmpty {
-            WidgetNotifier.shared.requestAuthorizationIfNeeded()
+            alerts.requestAuthorizationIfNeeded()
         }
         reschedule()
     }
@@ -198,19 +215,21 @@ final class TimerSessions {
     }
 
     private func silence(_ id: UUID) {
-        WidgetNotifier.shared.withdraw(identifier: "alarm-\(id.uuidString)")
-        if alarmBook.ringing.isEmpty { WidgetNotifier.shared.stopRinging() }
+        alerts.withdraw(identifier: "alarm-\(id.uuidString)")
+        // An alarm with its sound off may still be ringing; it doesn't need the sound.
+        let soundIsNeeded = alarmBook.ringing.keys.contains { alarms[$0]?.sound == true }
+        if !soundIsNeeded { alerts.stopRinging() }
     }
 
     private func ring(_ id: UUID, at now: Date) {
         guard let details = alarms[id], let schedule = alarmBook.schedule(for: id) else { return }
         let time = schedule.time.date(on: now, calendar: .current) ?? now
-        WidgetNotifier.shared.post(
+        alerts.post(
             title: details.label.isEmpty ? "Alarm" : details.label,
             body: time.formatted(date: .omitted, time: .shortened),
             identifier: "alarm-\(id.uuidString)",
             sound: details.sound)
-        if details.sound { WidgetNotifier.shared.startRinging() }
+        if details.sound { alerts.startRinging() }
     }
 
     // MARK: Countdown
@@ -253,7 +272,9 @@ final class TimerSessions {
         }
     }
 
-    private func fireDue() {
+    /// Does everything that is due by now. The sleeper calls this; tests call it directly
+    /// after moving `now`.
+    func fireDue() {
         let now = self.now()
         for (id, var timer) in focusTimers where timer.isRunning {
             let options = focusOptions[id] ?? FocusOptions()
@@ -273,12 +294,12 @@ final class TimerSessions {
         }
         for (id, countdown) in countdowns where countdown.target <= now {
             countdowns[id] = nil
-            WidgetNotifier.shared.post(
+            alerts.post(
                 title: countdown.label.isEmpty ? "Countdown" : countdown.label,
                 body: "The time has come.",
                 identifier: "countdown-\(id.uuidString)",
                 sound: true)
-            WidgetNotifier.shared.chime()
+            alerts.chime()
         }
         reschedule()
     }
@@ -295,7 +316,7 @@ final class TimerSessions {
         case .longBreak:
             body = "Cycle complete. Take a \(next) break."
         }
-        WidgetNotifier.shared.post(title: title, body: body, identifier: "focus-\(id.uuidString)", sound: false)
-        WidgetNotifier.shared.chime()
+        alerts.post(title: title, body: body, identifier: "focus-\(id.uuidString)", sound: false)
+        alerts.chime()
     }
 }
