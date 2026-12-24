@@ -95,6 +95,18 @@ jobs:
           path: build/smoke/
           if-no-files-found: ignore
 
+      # Pictures for the README, and a look at what a change did to the dock. Not a check.
+      - name: Take screenshots
+        continue-on-error: true
+        run: scripts/screenshots.py
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: build/screenshots/
+          if-no-files-found: ignore
+
       # What a release without a Developer ID does, with throwaway keys: a stable signature,
       # so macOS keeps permissions across updates, and a signed appcast.
       - name: Make throwaway release keys
