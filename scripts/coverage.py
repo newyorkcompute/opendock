@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # views and the dock panel need a screen. Raise a number when coverage has grown past it.
 MINIMUM = {
     "DockCore": 95,
+    "ScriptedWidgetRuntime": 90,
 }
 
 
