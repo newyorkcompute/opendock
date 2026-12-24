@@ -135,7 +135,7 @@ in `Package.swift` alone: put it in `appModules`, which feeds both the executabl
 `OpenDockModules` (widgets don't go there; they reach the app through `BuiltInWidgets`). A new
 test target needs one line under the `OpenDock App` scheme's `test.targets` in
 `App/project.yml` so ⌘U runs it.
-`App/project.yml` also mirrors two package settings (`ExistentialAny` and main-actor default
+`App/project.yml` also mirrors the package settings (the upcoming features and main-actor default
 isolation); if those change in `Package.swift`, change them there too.
 
 Builds from Xcode are ad-hoc signed unless `OPENDOCK_SIGN_IDENTITY` is set when you run
@@ -226,10 +226,14 @@ change, open an issue to discuss it.
 
 **Concurrency and state**
 
-- Everything compiles under Swift 6 strict concurrency, and should build without warnings.
+- Everything compiles under Swift 6 strict concurrency, and has to build without warnings: CI fails on any.
 - UI targets (`DockWidgetKit`, `DockShell`, `Widgets/*`, and the `OpenDock` app) use
   main-actor default isolation. `DockCore` and `SystemServices` don't, so mark UI-facing types
   there `@MainActor` explicitly.
+- Nonisolated async functions run on their caller's actor, which is often the main one. Mark
+  ones that do real work (decoding, file or process I/O) `@concurrent`.
+- Guard state shared between threads with `Mutex`, so the compiler can check it. Keep
+  `@unchecked Sendable` for system types that leave no other way, and say why it's safe.
 - Use `@Observable` for observable state. Don't use `ObservableObject` or Combine.
 - Use `isolated deinit` when a `@MainActor` class owns non-Sendable state that its deinit
   has to clean up.

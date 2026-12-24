@@ -90,6 +90,7 @@ public struct OpenMeteoClient: WeatherProvider {
         String(format: "%.4f", locale: nil, value)
     }
 
+    @concurrent
     public func forecast(latitude: Double, longitude: Double) async throws -> WeatherReport {
         let url = Self.forecastURL(latitude: latitude, longitude: longitude)
         let response: OpenMeteoForecastResponse = try await fetch(url)
@@ -98,6 +99,7 @@ public struct OpenMeteoClient: WeatherProvider {
         return report
     }
 
+    @concurrent
     public func searchPlaces(named query: String) async throws -> [WeatherPlace] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 2 else { return [] }
