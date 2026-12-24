@@ -61,6 +61,8 @@ public final class DockController {
     /// True while the panel has joined a full-screen Space to show the dock over it.
     var isRevealedOverFullScreen = false
     var spaceObserver: (any NSObjectProtocol)?
+    /// Checks for a full-screen Space again once a change of Space has settled.
+    var spaceSettleTask: Task<Void, Never>?
     private var trackingProxy: TrackingProxy?
     /// Set by `revealAndHold()`; cleared when the pointer enters the dock.
     var holdUntilPointerEnters = false
@@ -186,6 +188,7 @@ public final class DockController {
         activeDisplayMonitor = nil
         if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
         spaceObserver = nil
+        spaceSettleTask?.cancel()
         menuObservers.forEach(NotificationCenter.default.removeObserver)
         menuObservers = []
         removeContextClickMonitor()

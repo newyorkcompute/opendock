@@ -16,12 +16,14 @@ final class DockPanel: NSPanel {
 
     /// Whether the panel may appear on full-screen Spaces. `DockController+FullScreen.swift`
     /// turns this on while the pointer, held at the edge, has called the dock up over one.
+    /// Order the panel out before turning it off: it stays on the Space it's on otherwise.
     var joinsFullScreenSpaces = false {
         didSet {
             var behavior = Self.regularBehavior
             if joinsFullScreenSpaces {
-                // The two are mutually exclusive.
-                behavior.remove(.fullScreenNone)
+                // On macOS 27 a stationary panel that started with `.fullScreenNone` never
+                // joins a full-screen Space, so that goes too while it's on one.
+                behavior.subtract([.fullScreenNone, .stationary])
                 behavior.insert(.fullScreenAuxiliary)
             }
             collectionBehavior = behavior
