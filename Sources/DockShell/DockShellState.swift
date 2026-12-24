@@ -9,6 +9,10 @@ public final class DockShellState {
     /// True while the panel is on screen (not auto-hidden).
     public internal(set) var isVisible = true
 
+    /// The icon size that keeps the row on the display, when the user's own is too big for
+    /// that; nil until something has had to give. See `DockController.fittedSettings`.
+    var fittedIconSize: Double?
+
     /// Number of open popovers/menus/sheets. While > 0 the dock will not auto-hide
     /// even if the pointer leaves it.
     var interactionDepth = 0

@@ -22,7 +22,7 @@ struct DockRootView: View {
                 shellState.geometry.containerOrigin = frame.origin
                 controller.contentSizeChanged(frame.size)
             }
-            .environment(\.dockIconSize, store.settings.iconSize)
+            .environment(\.dockIconSize, controller.fittedSettings.iconSize)
             .environment(\.dockEdge, store.settings.edge)
             .environment(\.dockIsVisible, shellState.isVisible)
             .environment(\.widgetsMayRequestAccess, !store.needsWelcome)
@@ -66,7 +66,12 @@ struct DockRootView: View {
             .onChange(of: shellState.isVisible, initial: true) { _, visible in
                 controller.badges.isDockVisible = visible
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: store.settings.edge.alignment)
+            // The minimums let the dock's margins hang over a window that's clamped to the
+            // display. Without them this frame would grow to the dock's size instead, and
+            // the window would show its leading end rather than its middle.
+            .frame(
+                minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
+                alignment: store.settings.edge.alignment)
     }
 }
 
@@ -81,7 +86,7 @@ struct DockSurfaceView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let metrics = DockRowMetrics(settings: store.settings)
+        let metrics = DockRowMetrics(settings: controller.fittedSettings)
         let extras = controller.runningSection
         let recents = controller.recentSection
         let minimized = controller.minimizedWindows.windows

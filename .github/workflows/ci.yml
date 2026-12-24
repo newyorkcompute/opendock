@@ -20,7 +20,7 @@ permissions:
 #   Glass code compiles against. "Select Xcode" picks the newest stable Xcode
 #   on it (26.6 at the time of writing) for the SDK; set XCODE_VERSION to pin.
 # - Compiler: the selected Xcode's own, so CI builds exactly what a contributor
-#   on stock Xcode does. Both jobs compile with `-O`, which keeps the Swift 6.3.3
+#   on stock Xcode does. The app bundle is compiled with `-O`, which keeps the Swift 6.3.3
 #   crash worked around in `DockHostingView` from coming back unnoticed.
 env:
   XCODE_VERSION: ""
@@ -84,25 +84,68 @@ jobs:
           [[ "$FEED" == "https://github.com/newyorkcompute/opendock/releases/latest/download/appcast.xml" ]]
           codesign --verify --deep --strict --verbose=2 "$APP"
           scripts/verify-archs.sh "$APP/Contents/MacOS/OpenDock" arm64 x86_64
-
-  universal:
-    name: Universal release build
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Select Xcode
-        run: ./.github/scripts/select-xcode.sh
-
-      - name: Build arm64 + x86_64
-        run: swift build -c release --arch arm64 --arch x86_64 --product OpenDock
-
-      - name: Verify architectures
-        run: |
-          BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/OpenDock"
-          scripts/verify-archs.sh "$BIN" arm64 x86_64
           # The check must also be able to fail.
-          if scripts/verify-archs.sh "$BIN" arm64 x86_64 arm64e 2>/dev/null; then
+          if scripts/verify-archs.sh "$APP/Contents/MacOS/OpenDock" arm64 x86_64 arm64e 2>/dev/null; then
             echo "::error::verify-archs.sh accepted a missing architecture"; exit 1
           fi
+
+      # Signature checks pass on a bundle dyld refuses to load, so launch it too.
+      - name: Launch app
+        env:
+          OPENDOCK_SMOKE_SCREENSHOT: build/smoke/launch.png
+        run: scripts/smoke-test.sh
+
+      - name: Upload launch screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-screenshot
+          path: build/smoke/
+          if-no-files-found: ignore
+
+      # Pictures for the README, and a look at what a change did to the dock. Not a check.
+      - name: Take screenshots
+        continue-on-error: true
+        run: scripts/screenshots.py
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: build/screenshots/
+          if-no-files-found: ignore
+
+      # What a release without a Developer ID does, with throwaway keys: a stable signature,
+      # so macOS keeps permissions across updates, and a signed appcast.
+      - name: Make throwaway release keys
+        run: |
+          scripts/make-release-keys.sh --dir "$RUNNER_TEMP/release-keys"
+          for name in SELF_SIGNED_CERT_P12 SELF_SIGNED_CERT_PASSWORD SPARKLE_PRIVATE_KEY; do
+            value="$(cat "$RUNNER_TEMP/release-keys/$name")"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Import the throwaway certificate
+        id: signing
+        env:
+          SIGNING_CERT_P12: ${{ env.SELF_SIGNED_CERT_P12 }}
+          SIGNING_CERT_PASSWORD: ${{ env.SELF_SIGNED_CERT_PASSWORD }}
+        run: ./.github/scripts/import-signing-cert.sh
+
+      - name: Build, launch, and package like a self-signed release
+        env:
+          OPENDOCK_SIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          OPENDOCK_RELEASE_VERSION: 0.1.0
+        run: |
+          SPARKLE_PUBLIC_ED_KEY="$(swift scripts/sparkle-public-key.swift)"
+          export SPARKLE_PUBLIC_ED_KEY
+          scripts/build-app.sh
+          # Permissions follow the designated requirement: it has to name the certificate,
+          # not this build's hash.
+          REQUIREMENT="$(codesign -d -r- build/OpenDock.app 2>/dev/null)"
+          echo "$REQUIREMENT"
+          [[ "$REQUIREMENT" == *certificate* && "$REQUIREMENT" != *cdhash* ]]
+          scripts/smoke-test.sh
+          scripts/package-app.sh
+          scripts/generate-appcast.sh
