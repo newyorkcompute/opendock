@@ -188,6 +188,17 @@ struct InstallerTests {
         #expect(FileManager.default.fileExists(atPath: again.scriptURL.path))
     }
 
+    @Test func explainsWhenTheWidgetsFolderCannotBeMade() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets")
+        try Data("in the way".utf8).write(to: widgets)
+        let source = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        #expect(throws: ScriptedWidgetError.installFailed("Couldn't create the Widgets folder.")) {
+            try ScriptedWidgetInstaller.install(from: source, into: widgets)
+        }
+        #expect(try Data(contentsOf: widgets) == Data("in the way".utf8))
+    }
+
     @Test func recoversFromAnInstallThatWasInterrupted() throws {
         let root = try SampleWidget.makeTemporaryDirectory()
         let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
