@@ -40,7 +40,7 @@ To check first that the zip was built by this repo's CI, run
 `gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
 (see [Releasing](RELEASING.md#verifying-a-download)).
 
-OpenDock is a floating dock panel at the bottom of your screen. It holds apps, folders,
+OpenDock is a floating dock panel at the bottom or side of your screen. It holds apps, folders,
 spacers, and small live widgets. It runs as a menu bar app and does not replace Apple's
 Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired by [Dockset](https://dockset.app).
 
@@ -57,7 +57,8 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
   </tr>
 </table>
 
-- Floating dock with Liquid Glass on macOS 26, and Frosted or Solid materials as alternatives
+- Floating dock at the bottom, left, or right of the screen, on the display you choose
+- Liquid Glass on macOS 26 and later, with Frosted or Solid materials as alternatives
 - Apps, folders and files, small or regular spacers, and dividers. Click a divider for
   quick settings (hiding, magnification, position), like the Dock's separators
 - Click and hold a folder (or choose Browse from its menu) to see what's in it: open items,
@@ -71,7 +72,7 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
 - Magnification like the Dock's: icons near the pointer grow with a smooth falloff and
   push their neighbors aside, with an adjustable size and a name label above the hovered item.
   Widget tiles grow along with them, more gently, and stay sharp
-- Auto-hide with a configurable delay. In full-screen apps, hold the pointer at the bottom
+- Auto-hide with a configurable delay. In full-screen apps, hold the pointer at the dock's
   edge for a moment to show the dock, like Apple's Dock
 - Optionally hides Apple's Dock while it runs, and puts your Dock settings back when it quits
 - Drag items in the dock to reorder them, and drop apps or folders from Finder to add them.
@@ -91,7 +92,9 @@ Dock. You can keep both, or have OpenDock hide Apple's while it runs. Inspired b
   along it, Return opens, Space browses a folder or opens a widget, Delete removes, Escape
   puts the keyboard back. The selection is announced to VoiceOver
 - Widgets: Clock, Battery, Calendar, System Activity, Weather, Now Playing, Time Progress, Network,
-  Reminders, Focus Timer, Countdown, Stopwatch, Alarm, Sticky Note, Stocks, Shortcuts, and AirDrop
+  Reminders, Focus Timer, Countdown, Stopwatch, Alarm, Sticky Note, Stocks, Shortcuts, and AirDrop, plus
+  [scripted ones](docs/scripted-widgets.md) you write in JavaScript
+- Checks for updates by itself, or from the menu bar
 - Settings window with General, Profiles, Dock Items, Widgets, and About tabs
 - Export and import your layout as JSON
 - Launch at login
