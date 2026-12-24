@@ -68,7 +68,7 @@ extension DockController {
     func revealOverFullScreen() {
         guard let panel, !isRevealedOverFullScreen else { return }
         isRevealedOverFullScreen = true
-        panel.collectionBehavior.insert(.fullScreenAuxiliary)
+        panel.joinsFullScreenSpaces = true
         updateEdgeMonitors()
         if shellState.isVisible {
             // Auto-hide is off: the panel sits at its shown frame, which this Space never
@@ -85,7 +85,7 @@ extension DockController {
     func endFullScreenReveal() {
         guard isRevealedOverFullScreen, let panel else { return }
         isRevealedOverFullScreen = false
-        panel.collectionBehavior.remove(.fullScreenAuxiliary)
+        panel.joinsFullScreenSpaces = false
         cancelScheduledHide()
         resetMagnification()
         if store.settings.autoHide {
