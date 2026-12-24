@@ -231,6 +231,8 @@ jobs:
           ZIP="OpenDock-$VERSION.zip"
           SHA="$(cut -d' ' -f1 "dist/$ZIP.sha256")"
           {
+            echo "OpenDock by New York Compute is an open-source custom Dock for macOS, with live widgets."
+            echo
             echo "Download \`$ZIP\`, unzip it, and move \`OpenDock.app\` to \`/Applications\`."
             echo "Requires macOS 15 or later; universal (Apple silicon and Intel)."
             echo
@@ -260,7 +262,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "OpenDock $VERSION" \
+            --title "OpenDock $VERSION by New York Compute" \
             --notes-file notes.md \
             --generate-notes \
             "${FLAGS[@]}"

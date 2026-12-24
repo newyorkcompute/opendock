@@ -1,8 +1,8 @@
 # Scripted widgets
 
 A scripted widget is a folder with a `manifest.json` and a `main.js`, in
-`~/Library/Application Support/OpenDock/Widgets`. OpenDock runs the script in JavaScriptCore
-(which comes with macOS; nothing to install), asks it for a description of its tile, and
+`~/Library/Application Support/com.newyorkcompute.opendock/Widgets`. OpenDock runs the script in
+JavaScriptCore (which comes with macOS; nothing to install), asks it for a description of its tile, and
 draws that description with the same views the built-in widgets use. You write JavaScript;
 the dock takes care of drawing, icon sizes, magnification, side edges, timers, settings, and
 keeping a broken script from taking anything else down.
@@ -16,8 +16,8 @@ and save state across launches. They still can't react to clicks; see [Status](#
 forecast, and `tally` keeps a counter in storage. To run one of them:
 
 ```sh
-mkdir -p ~/Library/Application\ Support/OpenDock/Widgets
-cp -R Examples/Widgets/hello ~/Library/Application\ Support/OpenDock/Widgets/
+mkdir -p ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets
+cp -R Examples/Widgets/hello ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets/
 ```
 
 Use `open-meteo` or `tally` in place of `hello` for the other two. Or, in Settings > Widgets,
@@ -33,7 +33,7 @@ tile reloads on its own.
 ## The package
 
 ```
-~/Library/Application Support/OpenDock/Widgets/
+~/Library/Application Support/com.newyorkcompute.opendock/Widgets/
 └── hello/                ← the folder name doesn't matter; the id comes from the manifest
     ├── manifest.json     ← required
     ├── main.js           ← required (another name is fine; set "main")

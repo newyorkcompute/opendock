@@ -7,8 +7,8 @@ a ring that follows the seconds. It shows settings of every kind, the `refresh` 
 To try it:
 
 ```sh
-mkdir -p ~/Library/Application\ Support/OpenDock/Widgets
-cp -R Examples/Widgets/hello ~/Library/Application\ Support/OpenDock/Widgets/
+mkdir -p ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets
+cp -R Examples/Widgets/hello ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets/
 ```
 
 Then, in OpenDock, Settings > Widgets > Scripted Widget > Add to Dock, select the new tile in

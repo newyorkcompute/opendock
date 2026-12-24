@@ -9,8 +9,8 @@
 # overrides /Applications. Steps:
 #
 #   1. build the app bundle
-#   2. back up the installed app and ~/Library/Application Support/OpenDock/dock.json
-#      to ~/Library/Application Support/OpenDock/Backups/<timestamp>/
+#   2. back up the installed app and ~/Library/Application Support/com.newyorkcompute.opendock/dock.json
+#      to ~/Library/Application Support/com.newyorkcompute.opendock/Backups/<timestamp>/
 #   3. quit the running OpenDock, replace the installed bundle, relaunch it
 #
 # The app backup is a zip so Launch Services never sees a second OpenDock.app with
@@ -22,8 +22,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="OpenDock"
 BUILT_APP="$ROOT/build/$APP_NAME.app"
 INSTALLED_APP="${OPENDOCK_INSTALL_DIR:-/Applications}/$APP_NAME.app"
-SUPPORT_DIR="$HOME/Library/Application Support/$APP_NAME"
+SUPPORT_DIR="$HOME/Library/Application Support/com.newyorkcompute.opendock"
 DOCK_JSON="$SUPPORT_DIR/dock.json"
+# Early builds kept it here; the app moves it on its next launch.
+if [[ ! -f "$DOCK_JSON" ]]; then DOCK_JSON="$HOME/Library/Application Support/OpenDock/dock.json"; fi
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="$SUPPORT_DIR/Backups/$STAMP"
 

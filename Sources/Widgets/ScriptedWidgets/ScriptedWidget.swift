@@ -4,8 +4,8 @@ import ScriptedWidgetRuntime
 import SwiftUI
 
 /// A tile that runs a widget written in JavaScript: a folder with a `manifest.json` and a
-/// `main.js` in `~/Library/Application Support/OpenDock/Widgets`. The script describes its
-/// tile as data (text, numbers, rings, icons, sparklines in rows and columns) and OpenDock
+/// `main.js` in `~/Library/Application Support/com.newyorkcompute.opendock/Widgets`. The script
+/// describes its tile as data (text, numbers, rings, icons, sparklines in rows and columns) and OpenDock
 /// draws it with the same views the built-in widgets use. Which package a tile runs is its
 /// `package` setting; the package's own settings, declared in its manifest, live beside it.
 /// The format and the API are documented in `docs/scripted-widgets.md`.

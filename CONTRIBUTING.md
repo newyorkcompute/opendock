@@ -49,9 +49,9 @@ Releases are cut by pushing a `v*` tag; see [RELEASING.md](RELEASING.md).
 
 `make install` is for dogfooding: it builds the universal app, backs up the installed
 `/Applications/OpenDock.app` (as a zip) and your `dock.json` to
-`~/Library/Application Support/OpenDock/Backups/<timestamp>/`, quits the running OpenDock,
-copies the new bundle in, and relaunches it. `scripts/install-app.sh --native` does the same
-with a single-architecture build.
+`~/Library/Application Support/com.newyorkcompute.opendock/Backups/<timestamp>/`, quits the
+running OpenDock, copies the new bundle in, and relaunches it. `scripts/install-app.sh --native`
+does the same with a single-architecture build.
 
 By default the bundle is ad-hoc signed, and macOS ties permissions such as Calendar and
 Accessibility to the app's signature. An ad-hoc signature changes with every build, so each
@@ -241,8 +241,8 @@ change, open an issue to discuss it.
 
 - Change the dock layout and settings only through `DockStore` methods.
   `store.document` is read-only from outside the store on purpose.
-- The layout file (`~/Library/Application Support/OpenDock/dock.json`) is a versioned
-  `DockDocument` with tolerant decoding. Keep changes backward compatible: add fields with
+- The layout file (`~/Library/Application Support/com.newyorkcompute.opendock/dock.json`) is a
+  versioned `DockDocument` with tolerant decoding. Keep changes backward compatible: add fields with
   defaults rather than renaming or removing them.
 - Widget type IDs (`BuiltInWidgetID.*`, `com.newyorkcompute.opendock.widget.*`) are stored
   in users' layout files. Never rename one.

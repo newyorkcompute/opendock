@@ -1,3 +1,4 @@
+import DockCore
 import Foundation
 
 /// A scripted widget as installed: a folder with `manifest.json`, the script it names, and
@@ -38,12 +39,9 @@ public struct ScriptedWidgetPackage: Equatable, Sendable, Identifiable {
         directory.appendingPathComponent(manifest.main)
     }
 
-    /// `~/Library/Application Support/OpenDock/Widgets`, next to `dock.json`.
+    /// `~/Library/Application Support/com.newyorkcompute.opendock/Widgets`, next to `dock.json`.
     public static func defaultDirectory(fileManager: FileManager = .default) -> URL {
-        let base =
-            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("OpenDock/Widgets", isDirectory: true)
+        SupportDirectory.url(fileManager: fileManager).appendingPathComponent("Widgets", isDirectory: true)
     }
 
     /// Whether `url` is `root` or a file inside it, after resolving symlinks. A symlink whose
