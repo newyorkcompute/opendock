@@ -13,15 +13,12 @@ public struct DockStorage: Sendable {
         self.widgetSchemas = widgetSchemas
     }
 
-    /// `~/Library/Application Support/OpenDock/dock.json`
+    /// `~/Library/Application Support/com.newyorkcompute.opendock/dock.json`
     public static func `default`(
         fileManager: FileManager = .default, widgetSchemas: [String: WidgetSettingsSchema] = [:]
     ) -> DockStorage {
-        let base =
-            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        let dir = base.appendingPathComponent("OpenDock", isDirectory: true)
-        return DockStorage(fileURL: dir.appendingPathComponent("dock.json"), widgetSchemas: widgetSchemas)
+        let fileURL = SupportDirectory.url(fileManager: fileManager).appendingPathComponent("dock.json")
+        return DockStorage(fileURL: fileURL, widgetSchemas: widgetSchemas)
     }
 
     public var exists: Bool {

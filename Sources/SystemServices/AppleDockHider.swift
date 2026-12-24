@@ -121,7 +121,7 @@ public final class SystemAppleDockBackend: AppleDockBackend {
     private let backupURL: URL
     private let log = Logger(subsystem: "com.newyorkcompute.opendock", category: "AppleDockHider")
 
-    /// `~/Library/Application Support/OpenDock/apple-dock-backup.json` by default.
+    /// `~/Library/Application Support/com.newyorkcompute.opendock/apple-dock-backup.json` by default.
     public init(
         backupURL: URL = DockStorage.default().fileURL
             .deletingLastPathComponent()

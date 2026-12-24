@@ -88,7 +88,7 @@ struct PackageTests {
 
     @Test func defaultDirectoryIsNextToDockJSON() {
         let url = ScriptedWidgetPackage.defaultDirectory()
-        #expect(url.pathComponents.suffix(2) == ["OpenDock", "Widgets"])
+        #expect(url.pathComponents.suffix(2) == ["com.newyorkcompute.opendock", "Widgets"])
         #if os(macOS)
             #expect(url.pathComponents.suffix(3).first == "Application Support")
         #endif

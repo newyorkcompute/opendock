@@ -1,6 +1,6 @@
 // Hello: the sample scripted widget. Copy this folder into
-// ~/Library/Application Support/OpenDock/Widgets to try it, then add a Scripted Widget to the
-// dock and pick "Hello" in its settings. docs/scripted-widgets.md explains the API.
+// ~/Library/Application Support/com.newyorkcompute.opendock/Widgets to try it, then add a
+// Scripted Widget to the dock and pick "Hello" in its settings. docs/scripted-widgets.md explains the API.
 
 // Module state lives as long as the tile does. It's lost when the script reloads.
 let renders = 0;

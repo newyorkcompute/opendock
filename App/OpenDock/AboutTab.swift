@@ -17,6 +17,8 @@ struct AboutTab: View {
             VStack(spacing: 4) {
                 Text("OpenDock")
                     .font(.title.weight(.semibold))
+                Text("by New York Compute")
+                    .foregroundStyle(.secondary)
                 Text("Version \(AppVersion.shortAndBuild)")
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)

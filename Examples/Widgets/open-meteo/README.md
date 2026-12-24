@@ -8,8 +8,8 @@ on the refresh schedule, the script asks `api.open-meteo.com` (the only host in
 To try it:
 
 ```sh
-mkdir -p ~/Library/Application\ Support/OpenDock/Widgets
-cp -R Examples/Widgets/open-meteo ~/Library/Application\ Support/OpenDock/Widgets/
+mkdir -p ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets
+cp -R Examples/Widgets/open-meteo ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets/
 ```
 
 Then, in OpenDock, Settings > Widgets > Scripted Widget > Add to Dock, select the new tile in
