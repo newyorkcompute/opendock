@@ -20,7 +20,7 @@ permissions:
 #   Glass code compiles against. "Select Xcode" picks the newest stable Xcode
 #   on it (26.6 at the time of writing) for the SDK; set XCODE_VERSION to pin.
 # - Compiler: the selected Xcode's own, so CI builds exactly what a contributor
-#   on stock Xcode does. Both jobs compile with `-O`, which keeps the Swift 6.3.3
+#   on stock Xcode does. The app bundle is compiled with `-O`, which keeps the Swift 6.3.3
 #   crash worked around in `DockHostingView` from coming back unnoticed.
 env:
   XCODE_VERSION: ""
@@ -80,6 +80,10 @@ jobs:
           [[ "$FEED" == "https://github.com/newyorkcompute/opendock/releases/latest/download/appcast.xml" ]]
           codesign --verify --deep --strict --verbose=2 "$APP"
           scripts/verify-archs.sh "$APP/Contents/MacOS/OpenDock" arm64 x86_64
+          # The check must also be able to fail.
+          if scripts/verify-archs.sh "$APP/Contents/MacOS/OpenDock" arm64 x86_64 arm64e 2>/dev/null; then
+            echo "::error::verify-archs.sh accepted a missing architecture"; exit 1
+          fi
 
       # Signature checks pass on a bundle dyld refuses to load, so launch it too.
       - name: Launch app
@@ -141,25 +145,3 @@ jobs:
           scripts/smoke-test.sh
           scripts/package-app.sh
           scripts/generate-appcast.sh
-
-  universal:
-    name: Universal release build
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Select Xcode
-        run: ./.github/scripts/select-xcode.sh
-
-      - name: Build arm64 + x86_64
-        run: swift build -c release --arch arm64 --arch x86_64 --product OpenDock
-
-      - name: Verify architectures
-        run: |
-          BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/OpenDock"
-          scripts/verify-archs.sh "$BIN" arm64 x86_64
-          # The check must also be able to fail.
-          if scripts/verify-archs.sh "$BIN" arm64 x86_64 arm64e 2>/dev/null; then
-            echo "::error::verify-archs.sh accepted a missing architecture"; exit 1
-          fi

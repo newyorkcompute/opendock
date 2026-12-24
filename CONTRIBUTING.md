@@ -276,7 +276,7 @@ Dockset's (or any other app's) icons, artwork, or marketing copy.
 - Link the issue it addresses (`Fixes #123`).
 - Run `make test` and `make lint`, and make sure the build has no new warnings.
 - For visible changes, include a screenshot or a short screen recording.
-- CI (`Build & test` and `Universal release build`) must pass before merging.
+- CI (`Build & test`) must pass before merging.
 - We squash-merge every pull request, so the PR title becomes the commit message on `main`.
   Write it as a short summary in the imperative mood, for example "Add a Weather widget".
   You don't need to tidy up your branch's individual commits.
