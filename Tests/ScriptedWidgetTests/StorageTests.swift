@@ -79,6 +79,47 @@ struct StorageTests {
         }
     }
 
+    @Test func refusesAFileOverTheCap() throws {
+        let store = try storage()
+        try store.set("name", value: .string(String(repeating: "x", count: 100)))
+        var smaller = store.limits
+        smaller.maxStorageBytes = 50
+        #expect(throws: ScriptedWidgetError.storageUnreadable) {
+            _ = try ScriptedWidgetStorage(fileURL: store.fileURL, limits: smaller)
+        }
+        #expect(FileManager.default.fileExists(atPath: store.fileURL.path))
+    }
+
+    @Test func aFailedWriteKeepsTheOldValue() throws {
+        let store = try storage()
+        try store.set("count", value: .number(1))
+        try FileManager.default.removeItem(at: store.fileURL.deletingLastPathComponent())
+        #expect(throws: ScriptedWidgetError.storageUnreadable) { try store.set("count", value: .number(2)) }
+        #expect(store.get("count") == .number(1))
+    }
+
+    @Test(arguments: ["", String(repeating: "k", count: 129), "a\0b"])
+    func refusesABadKeyButLetsItBeRemoved(_ key: String) throws {
+        let store = try storage()
+        #expect(throws: ScriptedWidgetError.self) { try store.set(key, value: .bool(true)) }
+        try store.set(key, value: nil)
+        #expect(store.get(key) == nil)
+    }
+
+    @Test(arguments: [
+        "null", "true", "false", "0", "1", "-2.5", "\"a \\\"quoted\\\" word\"", "[]", "[1,[true,null],{\"b\":\"c\"}]",
+        "{\"a\":1,\"z\":[]}",
+    ])
+    func jsonKeepsItsTypes(_ text: String) throws {
+        let value = try #require(ScriptedJSON.parse(text))
+        #expect(try value.encodedString() == text)
+    }
+
+    @Test(arguments: ["", "{", "[1", "undefined"])
+    func jsonRefusesWhatIsNotJSON(_ text: String) {
+        #expect(ScriptedJSON.parse(text) == nil)
+    }
+
     @Test func fileSitsBesideThePackage() {
         let package = URL(fileURLWithPath: "/tmp/OpenDock/Widgets/hello", isDirectory: true)
         let file = ScriptedWidgetStorage.fileURL(beside: package, id: "com.example.hello")

@@ -8,8 +8,9 @@ import Foundation
 // blob whose last 32 bytes are the public key. CryptoKit derives the public key from the
 // seed the same way RFC 8032 does, which is the format Sparkle kept the seed for.
 
-guard let raw = ProcessInfo.processInfo.environment["SPARKLE_PRIVATE_KEY"]?
-    .trimmingCharacters(in: .whitespacesAndNewlines),
+guard
+    let raw = ProcessInfo.processInfo.environment["SPARKLE_PRIVATE_KEY"]?
+        .trimmingCharacters(in: .whitespacesAndNewlines),
     !raw.isEmpty
 else {
     fputs("SPARKLE_PRIVATE_KEY is empty\n", stderr)

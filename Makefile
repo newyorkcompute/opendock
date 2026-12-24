@@ -1,6 +1,6 @@
-.PHONY: build run test widget-docs format lint release release-native install notarize dist xcodeproj xcode clean
+.PHONY: build run test coverage widget-docs format lint lint-scripts release release-native install notarize dist xcodeproj xcode clean
 
-SWIFT_SOURCES = Sources App Tests
+SWIFT_SOURCES = Sources App Tests scripts Package.swift
 
 build:        ## Debug build + .app bundle
 	scripts/build-app.sh --debug
@@ -11,6 +11,10 @@ run:          ## Build and launch
 test:         ## Run unit tests
 	swift test
 
+coverage:     ## Run unit tests and print line coverage per module
+	swift test --enable-code-coverage
+	scripts/coverage.py "$$(swift test --show-codecov-path)"
+
 widget-docs:  ## Regenerate the settings tables in docs/widgets.md from the widget schemas
 	OPENDOCK_UPDATE_WIDGET_DOCS=1 swift test --filter WidgetDocsTests
 
@@ -19,6 +23,10 @@ format:       ## Format Swift sources in place (swift-format, per .swift-format)
 
 lint:         ## Fail on formatting or lint warnings, as CI does
 	swift format lint --strict --recursive --parallel $(SWIFT_SOURCES)
+
+lint-scripts: ## Check shell scripts and workflows (needs shellcheck and actionlint)
+	shellcheck $$(git ls-files '*.sh')
+	actionlint
 
 release:      ## Optimized universal (arm64 + x86_64) build + .app bundle
 	scripts/build-app.sh

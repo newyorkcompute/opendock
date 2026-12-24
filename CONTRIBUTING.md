@@ -33,8 +33,10 @@ or SwiftUI previews.
 | `make build` | Debug build and `.app` bundle |
 | `make run` | Debug build, then (re)launch the app |
 | `make test` | Run the unit tests (`swift test`) |
+| `make coverage` | Run the unit tests and print line coverage per module |
 | `make format` | Format the Swift sources in place with swift-format |
 | `make lint` | Check formatting and lint rules, as CI does |
+| `make lint-scripts` | Check shell scripts and workflows (`brew install shellcheck actionlint`) |
 | `make release` | Optimized universal (Apple silicon + Intel) build and `.app` bundle |
 | `make release-native` | Optimized build for your Mac's architecture only (faster) |
 | `make install` | `make release`, then replace `/Applications/OpenDock.app` with it (see below) |
@@ -266,6 +268,9 @@ Dockset's (or any other app's) icons, artwork, or marketing copy.
   (`ScriptedWidgetRuntime` has no UI).
 - `Tests/WidgetTests` checks that `docs/widgets.md` matches the widgets' settings schemas. After changing a
   widget's `settingsSchema`, run `make widget-docs` and commit the regenerated tables.
+- CI measures line coverage (`make coverage`) and fails when a module drops below its minimum
+  in `scripts/coverage.py`. Raise a minimum when coverage has grown past it; don't lower one to
+  get a change in.
 - Much of the dock panel's behavior (hover, drag and drop, auto-hide, multiple displays)
   can't be covered by unit tests yet. For changes there, describe in your pull request how you
   tested by hand, including your macOS version and display setup.
