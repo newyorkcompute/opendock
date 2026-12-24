@@ -1,6 +1,6 @@
 // Open-Meteo: a scripted widget that fetches a public forecast. No API key.
-// Copy this folder into ~/Library/Application Support/OpenDock/Widgets, add a Scripted Widget,
-// and pick "Open-Meteo". docs/scripted-widgets.md explains update() and opendock.fetch.
+// Copy this folder into ~/Library/Application Support/com.newyorkcompute.opendock/Widgets,
+// add a Scripted Widget, and pick "Open-Meteo". docs/scripted-widgets.md explains update() and opendock.fetch.
 
 async function update({ settings }) {
   const url =

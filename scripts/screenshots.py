@@ -93,7 +93,7 @@ def write_layout(home, items):
         "settings": {"iconSize": 56, "showBadges": False},
         "hasSeenWelcome": True,
     }
-    folder = home / "Library/Application Support/OpenDock"
+    folder = home / "Library/Application Support/com.newyorkcompute.opendock"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "dock.json").write_text(json.dumps(document))
 

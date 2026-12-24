@@ -2,7 +2,7 @@
 
 <img src="docs/assets/app-icon.png" width="128" height="128" alt="OpenDock app icon">
 
-# OpenDock
+# OpenDock by New York Compute
 
 **An open-source custom Dock for macOS, with live widgets.**
 
@@ -163,9 +163,9 @@ through the `shortcuts://` URL scheme. No permission is needed beyond what the s
 asks for.
 
 The Scripted Widget runs widgets written in JavaScript: a folder with a `manifest.json` and a
-`main.js` in `~/Library/Application Support/OpenDock/Widgets`. The script's `render()` returns
-a description of the tile, and OpenDock draws it with the same views as the built-in widgets.
-Each script runs in its own JavaScriptCore context off the main thread, with a time limit on
+`main.js` in `~/Library/Application Support/com.newyorkcompute.opendock/Widgets`. The
+script's `render()` returns a description of the tile, and OpenDock draws it with the same
+views as the built-in widgets. Each script runs in its own JavaScriptCore context off the main thread, with a time limit on
 every call. It can fetch only the hosts its manifest lists, and it can store a small JSON
 file beside the package; it still has no general file access. An error shows in the tile and
 in the widget's settings, and never takes the dock down. Editing a file in the folder reloads
@@ -245,7 +245,7 @@ Notes:
   working too, even if System Settings still shows it as allowed: remove OpenDock from the
   list there and allow it again.
 - Launch at login only works from the `.app` bundle, not from `swift run`.
-- Your layout is stored in `~/Library/Application Support/OpenDock/dock.json`.
+- Your layout is stored in `~/Library/Application Support/com.newyorkcompute.opendock/dock.json`.
 
 ## Architecture
 

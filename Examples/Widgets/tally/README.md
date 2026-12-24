@@ -8,8 +8,8 @@ with `opendock.settings.set`.
 To try it:
 
 ```sh
-mkdir -p ~/Library/Application\ Support/OpenDock/Widgets
-cp -R Examples/Widgets/tally ~/Library/Application\ Support/OpenDock/Widgets/
+mkdir -p ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets
+cp -R Examples/Widgets/tally ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets/
 ```
 
 Then, in OpenDock, Settings > Widgets > Scripted Widget > Add to Dock, select the new tile in

@@ -6,8 +6,8 @@ page lists every built-in widget, its type ID, and the keys it reads. It's for p
 editing `dock.json` by hand, writing a layout to import, or building a widget of their own;
 the Settings window covers the same options with checkboxes and menus.
 
-Your layout lives at `~/Library/Application Support/OpenDock/dock.json`. Quit OpenDock
-before editing it, or it will write its own copy over yours. A widget looks like this in
+Your layout lives at `~/Library/Application Support/com.newyorkcompute.opendock/dock.json`. Quit
+OpenDock before editing it, or it will write its own copy over yours. A widget looks like this in
 the file:
 
 ```json

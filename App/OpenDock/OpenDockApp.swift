@@ -25,7 +25,7 @@ struct OpenDockApp: App {
 @MainActor
 @Observable
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let store = DockStore.load(from: .default(widgetSchemas: BuiltInWidgets.settingsSchemas))
+    let store = AppDelegate.loadStore()
     let registry = WidgetRegistry()
     let running = RunningAppsMonitor()
     /// Shared by the window list, click-to-minimize, minimized windows, and badges, so
@@ -75,6 +75,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         minimizedWindows = MinimizedWindowMonitor(accessibility: accessibility, screenRecording: screenRecording)
         super.init()
         registry.register(BuiltInWidgets.all)
+    }
+
+    private static func loadStore() -> DockStore {
+        SupportDirectory.adoptLegacyFiles()
+        return DockStore.load(from: .default(widgetSchemas: BuiltInWidgets.settingsSchemas))
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
