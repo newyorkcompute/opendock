@@ -23,7 +23,7 @@ format:       ## Format Swift sources in place (swift-format, per .swift-format)
 
 lint:         ## Fail on formatting or lint warnings, as CI does
 	swift format lint --strict --recursive --parallel $(SWIFT_SOURCES)
-	scripts/lint-effects.py
+	/usr/bin/python3 scripts/lint-effects.py # Xcode's Python, whatever is first in PATH
 
 lint-scripts: ## Check shell scripts and workflows (needs shellcheck and actionlint)
 	shellcheck $$(git ls-files '*.sh')
