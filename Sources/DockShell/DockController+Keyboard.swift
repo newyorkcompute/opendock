@@ -350,6 +350,6 @@ extension DockController {
     private func releaseKeyboard() {
         guard let panel, panel.isKeyWindow else { return }
         panel.orderOut(nil)
-        if shellState.isVisible, !isSetAsideForFullScreen { panel.orderFrontRegardless() }
+        if shellState.isVisible { panel.orderFrontRegardless() }
     }
 }

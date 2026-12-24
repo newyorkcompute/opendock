@@ -60,10 +60,7 @@ public final class DockController {
     var edgeHoldTask: Task<Void, Never>?
     /// True while the panel has joined a full-screen Space to show the dock over it.
     var isRevealedOverFullScreen = false
-    /// True while the shown dock is kept off a full-screen Space that would display it.
-    var isSetAsideForFullScreen = false
     var spaceObserver: (any NSObjectProtocol)?
-    var presentationObserver: NSKeyValueObservation?
     private var trackingProxy: TrackingProxy?
     /// Set by `revealAndHold()`; cleared when the pointer enters the dock.
     var holdUntilPointerEnters = false
@@ -167,7 +164,6 @@ public final class DockController {
         hideTask?.cancel()
         cancelEdgeHold()
         isRevealedOverFullScreen = false
-        isSetAsideForFullScreen = false
         settleTask?.cancel()
         frameHoldTask?.cancel()
         profileBannerTask?.cancel()
@@ -190,8 +186,6 @@ public final class DockController {
         activeDisplayMonitor = nil
         if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
         spaceObserver = nil
-        presentationObserver?.invalidate()
-        presentationObserver = nil
         menuObservers.forEach(NotificationCenter.default.removeObserver)
         menuObservers = []
         removeContextClickMonitor()
@@ -479,7 +473,6 @@ public final class DockController {
             hideTask?.cancel()
             reveal()
         }
-        fullScreenMayHaveChanged()
     }
 
     /// With auto-hide on, hiding is the normal state. Revealed over a full-screen Space, the
