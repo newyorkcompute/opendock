@@ -11,7 +11,7 @@ if [[ -n "${XCODE_VERSION:-}" ]]; then
     XCODE="/Applications/Xcode_${XCODE_VERSION}.app"
     [[ -d "$XCODE" ]] || { echo "::error::$XCODE is not installed"; ls -d /Applications/Xcode*.app; exit 1; }
 else
-    XCODE="$(ls -d /Applications/Xcode_*.app \
+    XCODE="$(find /Applications -maxdepth 1 -name 'Xcode_*.app' \
         | grep -Ei '/Xcode_[0-9]+(\.[0-9]+)*\.app$' \
         | sort -V | tail -n 1)"
     [[ -n "$XCODE" ]] || { echo "::error::no Xcode found"; exit 1; }

@@ -29,21 +29,25 @@ func continuousRoundedRect(_ rect: CGRect, radius: CGFloat) -> CGPath {
 
     path.move(to: CGPoint(x: minX + e, y: maxY))
     path.addLine(to: CGPoint(x: maxX - e, y: maxY))
-    path.addCurve(to: CGPoint(x: maxX, y: maxY - e),
-                  control1: CGPoint(x: maxX - e + e * k, y: maxY),
-                  control2: CGPoint(x: maxX, y: maxY - e + e * k))
+    path.addCurve(
+        to: CGPoint(x: maxX, y: maxY - e),
+        control1: CGPoint(x: maxX - e + e * k, y: maxY),
+        control2: CGPoint(x: maxX, y: maxY - e + e * k))
     path.addLine(to: CGPoint(x: maxX, y: minY + e))
-    path.addCurve(to: CGPoint(x: maxX - e, y: minY),
-                  control1: CGPoint(x: maxX, y: minY + e - e * k),
-                  control2: CGPoint(x: maxX - e + e * k, y: minY))
+    path.addCurve(
+        to: CGPoint(x: maxX - e, y: minY),
+        control1: CGPoint(x: maxX, y: minY + e - e * k),
+        control2: CGPoint(x: maxX - e + e * k, y: minY))
     path.addLine(to: CGPoint(x: minX + e, y: minY))
-    path.addCurve(to: CGPoint(x: minX, y: minY + e),
-                  control1: CGPoint(x: minX + e - e * k, y: minY),
-                  control2: CGPoint(x: minX, y: minY + e - e * k))
+    path.addCurve(
+        to: CGPoint(x: minX, y: minY + e),
+        control1: CGPoint(x: minX + e - e * k, y: minY),
+        control2: CGPoint(x: minX, y: minY + e - e * k))
     path.addLine(to: CGPoint(x: minX, y: maxY - e))
-    path.addCurve(to: CGPoint(x: minX + e, y: maxY),
-                  control1: CGPoint(x: minX, y: maxY - e + e * k),
-                  control2: CGPoint(x: minX + e - e * k, y: maxY))
+    path.addCurve(
+        to: CGPoint(x: minX + e, y: maxY),
+        control1: CGPoint(x: minX, y: maxY - e + e * k),
+        control2: CGPoint(x: minX + e - e * k, y: maxY))
     path.closeSubpath()
     return path
 }
@@ -181,12 +185,16 @@ func drawDock(in ctx: CGContext) {
     let widget = CGRect(x: x, y: y, width: widgetWidth, height: tile)
     drawTile(widget, radius: 26, top: white(0.92), bottom: rgb(0xD9DEFF), in: ctx)
     ctx.setFillColor(rgb(0x312E81, 0.85))
-    ctx.addPath(CGPath(roundedRect: CGRect(x: widget.minX + 22, y: widget.midY + 4, width: 104, height: 22),
-                       cornerWidth: 11, cornerHeight: 11, transform: nil))
+    ctx.addPath(
+        CGPath(
+            roundedRect: CGRect(x: widget.minX + 22, y: widget.midY + 4, width: 104, height: 22),
+            cornerWidth: 11, cornerHeight: 11, transform: nil))
     ctx.fillPath()
     ctx.setFillColor(rgb(0x312E81, 0.4))
-    ctx.addPath(CGPath(roundedRect: CGRect(x: widget.minX + 22, y: widget.midY - 26, width: 70, height: 16),
-                       cornerWidth: 8, cornerHeight: 8, transform: nil))
+    ctx.addPath(
+        CGPath(
+            roundedRect: CGRect(x: widget.minX + 22, y: widget.midY - 26, width: 70, height: 16),
+            cornerWidth: 8, cornerHeight: 8, transform: nil))
     ctx.fillPath()
 }
 
@@ -202,35 +210,42 @@ func drawTile(_ rect: CGRect, radius: CGFloat, top: CGColor, bottom: CGColor, in
     ctx.saveGState()
     ctx.addPath(path)
     ctx.clip()
-    ctx.drawLinearGradient(linearGradient([top, bottom]),
-                           start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.minY), options: [])
+    ctx.drawLinearGradient(
+        linearGradient([top, bottom]),
+        start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.minY), options: [])
     // Glossy top edge.
-    ctx.drawLinearGradient(linearGradient([white(0.35), white(0)]),
-                           start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.midY), options: [])
+    ctx.drawLinearGradient(
+        linearGradient([white(0.35), white(0)]),
+        start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.midY), options: [])
     ctx.restoreGState()
 }
 
 // MARK: - Output
 
 func renderPNG(pixels: Int, to url: URL) throws {
-    guard let ctx = CGContext(
-        data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-        space: CGColorSpace(name: CGColorSpace.sRGB)!,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else { throw IconError.context }
+    guard
+        let ctx = CGContext(
+            data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )
+    else { throw IconError.context }
     ctx.interpolationQuality = .high
     ctx.setShouldAntialias(true)
     ctx.scaleBy(x: CGFloat(pixels) / canvas, y: CGFloat(pixels) / canvas)
     drawIcon(in: ctx)
 
     guard let image = ctx.makeImage(),
-          let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
+        let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
     else { throw IconError.encode }
     CGImageDestinationAddImage(destination, image, nil)
     guard CGImageDestinationFinalize(destination) else { throw IconError.encode }
 }
 
-enum IconError: Error { case context, encode, iconutil(Int32) }
+enum IconError: Error {
+    case context, encode
+    case iconutil(Int32)
+}
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("AppIcon.iconset", isDirectory: true)

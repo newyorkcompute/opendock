@@ -1,0 +1,33 @@
+name: Lint scripts
+
+# Shell scripts and workflows. Swift is linted by `make lint` in ci.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: lint-scripts-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-scripts:
+    name: Lint scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Pinned, so a new release's extra checks can't fail an unrelated pull request.
+      - name: Install shellcheck and actionlint
+        run: |
+          pipx install shellcheck-py==0.12.0.1
+          pipx install actionlint-py==1.7.12.25
+
+      - name: shellcheck and actionlint
+        run: make lint-scripts

@@ -54,10 +54,14 @@ jobs:
             spm-${{ runner.os }}-${{ runner.arch }}-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
 
       - name: swift build
-        run: swift build
+        run: swift build --build-tests --enable-code-coverage
 
       - name: swift test
-        run: swift test
+        run: swift test --skip-build --enable-code-coverage
+
+      # Fails when a module drops below its minimum in scripts/coverage.py.
+      - name: Coverage
+        run: scripts/coverage.py "$(swift test --show-codecov-path)" --files --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Assemble app bundle
         run: |
