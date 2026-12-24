@@ -119,6 +119,21 @@ struct PlacementTests {
         }
     }
 
+    /// The laptop has a display to its left and one below it, and the dock must not slide
+    /// across either.
+    @Test func hiddenFrameStaysOffOtherDisplays() {
+        let size = CGSize(width: 600, height: 160)
+        for edge in [DockSettings.Edge.bottom, .left] {
+            let shown = DockPlacement.shownFrame(contentSize: size, visibleFrame: laptop.visibleFrame, edge: edge)
+            #expect(DockPlacement.hiddenFrame(contentSize: size, on: laptop, edge: edge, among: screens) == shown)
+        }
+        // Nothing is to the right of it, or below the display at the bottom.
+        #expect(
+            DockPlacement.hiddenFrame(contentSize: size, on: laptop, edge: .right, among: screens).minX
+                > laptop.frame.maxX)
+        #expect(DockPlacement.hiddenFrame(contentSize: size, on: below, among: screens).maxY < below.frame.minY)
+    }
+
     // MARK: - Side edges
 
     @Test func shownFrameOnTheLeftIsCenteredUpTheVisibleFrame() {

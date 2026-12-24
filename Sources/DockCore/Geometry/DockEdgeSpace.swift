@@ -54,6 +54,14 @@ public struct DockEdgeSpace: Hashable, Sendable {
     /// Halfway along the container.
     public var middle: CGFloat { (span.lowerBound + span.upperBound) / 2 }
 
+    /// Where to center something `length` long so that it's as near `position` as it can be
+    /// with both ends in the middle `visibleLength` of the container, the part that's on the
+    /// display when the container is longer than that.
+    public func center(near position: CGFloat, length: CGFloat, visibleLength: CGFloat) -> CGFloat {
+        let room = max(0, (min(visibleLength, axis.length(of: bounds.size)) - length) / 2)
+        return min(max(position, middle - room), middle + room)
+    }
+
     /// How far the container reaches from the screen edge.
     public var depth: CGFloat { axis.thickness(of: bounds.size) }
 

@@ -91,17 +91,22 @@ extension DockController {
 
     // MARK: - Right-click and control-click
 
-    /// Sees every right-click and control-click on the dock before SwiftUI does. Records
-    /// where it was, for items added from the menu it opens (`menuInsertionIndex`), and
-    /// opens this menu for dividers, and the app menu for apps: SwiftUI has no
-    /// secondary-click gesture, and a `.contextMenu` would be a second copy of the menu
-    /// (and, for apps, can't look up the windows only once it opens).
+    /// Sees every click on the dock before SwiftUI does. A left click is only noted, for the
+    /// drag it may start (`notePress`). For a right-click or control-click, records where it
+    /// was, for items added from the menu it opens (`menuInsertionIndex`), and opens this
+    /// menu for dividers, and the app menu for apps: SwiftUI has no secondary-click gesture,
+    /// and a `.contextMenu` would be a second copy of the menu (and, for apps, can't look up
+    /// the windows only once it opens).
     func installContextClickMonitor() {
         guard contextClickMonitor == nil else { return }
         contextClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) {
             [weak self] event in
-            guard event.type == .rightMouseDown || event.modifierFlags.contains(.control) else { return event }
             let windowNumber = event.windowNumber
+            if event.type == .leftMouseDown {
+                let location = event.locationInWindow
+                MainActor.assumeIsolated { self?.notePress(inWindow: windowNumber, at: location) }
+            }
+            guard event.type == .rightMouseDown || event.modifierFlags.contains(.control) else { return event }
             let handled = MainActor.assumeIsolated { self?.handleContextClick(inWindow: windowNumber) ?? false }
             return handled ? nil : event
         }
