@@ -141,24 +141,21 @@ struct AlarmPopoutView: View {
     private var repeatsBinding: Binding<String> {
         Binding(
             get: { settings.repeats.rawValue },
-            set: { updater.set(AlarmSettings.repeats.name, to: $0, in: instance) }
+            set: { updater.set(AlarmSettings.repeats.name, to: $0) }
         )
     }
 
     private var enabledBinding: Binding<Bool> {
         Binding(
             get: { settings.isEnabled },
-            set: { updater.set(AlarmSettings.enabled.name, to: $0 ? "true" : "false", in: instance) }
+            set: { updater.set(AlarmSettings.enabled.name, to: $0 ? "true" : "false") }
         )
     }
 
     private var timeBinding: Binding<Date> {
         Binding(
             get: { settings.time.date(on: .now, calendar: .current) ?? .now },
-            set: {
-                updater.set(
-                    AlarmSettings.time.name, to: AlarmTime(of: $0, calendar: .current).storageValue, in: instance)
-            }
+            set: { updater.set(AlarmSettings.time.name, to: AlarmTime(of: $0, calendar: .current).storageValue) }
         )
     }
 }
@@ -166,28 +163,28 @@ struct AlarmPopoutView: View {
 /// Settings for one alarm tile: everything the popover has, plus the label, snooze and sound.
 struct AlarmSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     private var settings: AlarmSettings { AlarmSettings(instance: instance) }
 
     var body: some View {
         Form {
-            Toggle("Alarm on", isOn: updater.boolBinding(AlarmSettings.enabled, in: $instance))
+            Toggle("Alarm on", isOn: updater.boolBinding(AlarmSettings.enabled, in: instance))
             DatePicker("Time", selection: timeBinding, displayedComponents: .hourAndMinute)
-            Picker("Repeat", selection: updater.stringBinding(AlarmSettings.repeats, in: $instance)) {
+            Picker("Repeat", selection: updater.stringBinding(AlarmSettings.repeats, in: instance)) {
                 ForEach(AlarmRepeat.allCases, id: \.rawValue) { repeats in
                     Text(repeats.title).tag(repeats.rawValue)
                 }
             }
-            WidgetTextSetting("Label", key: AlarmSettings.label, instance: $instance, prompt: Text("Name"))
+            WidgetTextSetting("Label", key: AlarmSettings.label, instance: instance, prompt: Text("Name"))
             Stepper(
                 "Snooze: \(settings.snoozeMinutes) min",
-                value: updater.intBinding(AlarmSettings.snoozeMinutes, in: $instance), in: 1 ... 60)
-            Toggle("Play a sound while ringing", isOn: updater.boolBinding(AlarmSettings.sound, in: $instance))
+                value: updater.intBinding(AlarmSettings.snoozeMinutes, in: instance), in: 1 ... 60)
+            Toggle("Play a sound while ringing", isOn: updater.boolBinding(AlarmSettings.sound, in: instance))
             WidgetCaption(
                 "The alarm rings while its tile is in the dock and OpenDock is running, and shows a notification; "
                     + "macOS asks once to allow those."
@@ -198,10 +195,7 @@ struct AlarmSettingsView: View {
     private var timeBinding: Binding<Date> {
         Binding(
             get: { settings.time.date(on: .now, calendar: .current) ?? .now },
-            set: { newValue in
-                instance.settings[AlarmSettings.time.name] = AlarmTime(of: newValue, calendar: .current).storageValue
-                updater(instance)
-            }
+            set: { updater.set(AlarmSettings.time.name, to: AlarmTime(of: $0, calendar: .current).storageValue) }
         )
     }
 }

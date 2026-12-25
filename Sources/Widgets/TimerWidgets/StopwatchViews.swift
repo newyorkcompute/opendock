@@ -147,15 +147,15 @@ struct StopwatchPopoutView: View {
 /// Settings for one stopwatch tile.
 struct StopwatchSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     var body: some View {
         Form {
-            Toggle("Show the latest lap", isOn: updater.boolBinding(StopwatchSettings.showLaps, in: $instance))
+            Toggle("Show the latest lap", isOn: updater.boolBinding(StopwatchSettings.showLaps, in: instance))
             Text("Start, stop and lap from the tile; click it for tenths of a second and every lap.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

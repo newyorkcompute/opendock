@@ -19,6 +19,7 @@ struct NowPlayingPopoutView: View {
         }
         .padding(16)
         .frame(width: 280)
+        // effect: the helper process runs only while something shows what's playing.
         .onAppear { monitor.retain() }
         .onDisappear { monitor.release() }
     }

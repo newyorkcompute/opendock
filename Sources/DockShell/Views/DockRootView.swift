@@ -26,6 +26,8 @@ struct DockRootView: View {
             .environment(\.dockEdge, store.settings.edge)
             .environment(\.dockIsVisible, shellState.isVisible)
             .environment(\.widgetsMayRequestAccess, !store.needsWelcome)
+            // effect: the settings change in many places (Settings, menus, profile switches, imports),
+            // and the panel, which isn't SwiftUI, has to follow all of them.
             .onChange(of: store.settings.autoHide) { _, enabled in
                 controller.autoHideSettingChanged(enabled)
             }
@@ -42,6 +44,7 @@ struct DockRootView: View {
                 controller.iconSizeSettingChanged(from: old)
             }
             .onChange(of: shellState.interactionDepth) { old, new in
+                controller.watchOutsideClicks(new > 0)
                 if old > 0, new == 0 { controller.interactionEnded() }
             }
             .onChange(of: store.settings.showBadges, initial: true) { _, enabled in
@@ -84,7 +87,6 @@ struct DockSurfaceView: View {
     let controller: DockController
 
     @Environment(DockStore.self) private var store
-    @Environment(WidgetRegistry.self) private var registry
     @Environment(DockShellState.self) private var shellState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -102,18 +104,9 @@ struct DockSurfaceView: View {
         // windows count: they sit between the apps and the Trash, with their own divider.
         let trailingEmpty = extras.isEmpty && recents.isEmpty && minimized.isEmpty
         let trashDivider = showsTrash && !(trailingEmpty && store.items.last?.isDivider == true)
-        DockMagnifyingLayout(
-            metrics: metrics,
-            pointer: shellState.pointer,
-            selectedID: shellState.isPointerInside ? nil : shellState.keyboardSelection,
-            amount: shellState.magnification,
-            // A profile's name is centered over the dock rather than over an item.
-            hoveredID: shellState.profileBanner == nil ? shellState.hoveredItemID : nil,
-            draggedID: shellState.draggingRowID,
-            gap: shellState.dropGap,
-            visibleLength: controller.visibleLength,
-            geometry: shellState.geometry
-        ) {
+        // Nothing in this body may read the pointer's position or the hovered item: they change
+        // with every pointer move, and would have the whole row rebuilt each time.
+        DockMagnifiedRow(controller: controller, metrics: metrics) {
             DockHitZone()
                 .dockLayoutRole(.hitZone)
 
@@ -186,10 +179,8 @@ struct DockSurfaceView: View {
                     .transition(.dockRunningApp(edge: metrics.edge))
             }
 
-            DockItemLabel(
-                title: shellState.profileBanner
-                    ?? label(for: shellState.hoveredItemID, extras: extras, recents: recents, minimized: minimized),
-                truncates: metrics.edge.isVertical
+            DockHoverLabel(
+                extras: extras, recents: recents, minimized: minimized, truncates: metrics.edge.isVertical
             )
             .dockLayoutRole(.label)
         }
@@ -200,6 +191,7 @@ struct DockSurfaceView: View {
             value: extras.map { DockRowItemID.running($0.id) } + recents.map { DockRowItemID.recent($0.id) }
                 + minimized.map { DockRowItemID.minimized($0.id) } + (showsTrash ? [DockRowItemID.trash] : [])
         )
+        // effect: the row also changes on its own, as apps launch and quit and windows are minimized.
         .onChange(of: rowIDs) {
             controller.keyboardRowChanged()
         }
@@ -227,10 +219,58 @@ struct DockSurfaceView: View {
             direction: shellState.profileSwapDirection, distance: metrics.iconSize, edge: metrics.edge,
             reduceMotion: reduceMotion)
     }
+}
 
-    private func label(
-        for id: DockRowItemID?, extras: [RunningDockApp], recents: [RecentDockApp], minimized: [MinimizedDockWindow]
-    ) -> String? {
+/// Lays out the dock's row around the pointer. Its own view so that a pointer move only lays
+/// the row out again: `items` is built by `DockSurfaceView`, which doesn't follow the pointer.
+private struct DockMagnifiedRow<Items: View>: View {
+    let controller: DockController
+    let metrics: DockRowMetrics
+    private let items: Items
+
+    @Environment(DockShellState.self) private var shellState
+
+    init(controller: DockController, metrics: DockRowMetrics, @ViewBuilder items: () -> Items) {
+        self.controller = controller
+        self.metrics = metrics
+        self.items = items()
+    }
+
+    var body: some View {
+        DockMagnifyingLayout(
+            metrics: metrics,
+            pointer: shellState.pointer,
+            selectedID: shellState.isPointerInside ? nil : shellState.keyboardSelection,
+            amount: shellState.magnification,
+            // A profile's name is centered over the dock rather than over an item.
+            hoveredID: shellState.profileBanner == nil ? shellState.hoveredItemID : nil,
+            draggedID: shellState.draggingRowID,
+            gap: shellState.dropGap,
+            visibleLength: controller.visibleLength,
+            geometry: shellState.geometry
+        ) {
+            items
+        }
+    }
+}
+
+/// The name of the hovered item, or for a moment of the profile just switched to. Its own
+/// view for the same reason as `DockMagnifiedRow`.
+private struct DockHoverLabel: View {
+    let extras: [RunningDockApp]
+    let recents: [RecentDockApp]
+    let minimized: [MinimizedDockWindow]
+    let truncates: Bool
+
+    @Environment(DockStore.self) private var store
+    @Environment(WidgetRegistry.self) private var registry
+    @Environment(DockShellState.self) private var shellState
+
+    var body: some View {
+        DockItemLabel(title: shellState.profileBanner ?? name(of: shellState.hoveredItemID), truncates: truncates)
+    }
+
+    private func name(of id: DockRowItemID?) -> String? {
         switch id {
         case nil:
             return nil

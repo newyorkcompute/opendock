@@ -11,10 +11,16 @@ struct DockItemsTab: View {
     @Environment(AccessibilityPermission.self) private var accessibility
     @Environment(ScreenRecordingPermission.self) private var screenRecording
 
-    @State private var selection: DockItem.ID?
+    /// The item last selected, which may be gone, or in a profile that isn't shown now.
+    @State private var lastSelection: DockItem.ID?
 
     private var selectedItem: DockItem? {
-        selection.flatMap { store.profile.item(id: $0) }
+        lastSelection.flatMap { store.profile.item(id: $0) }
+    }
+
+    private var selection: DockItem.ID? {
+        get { selectedItem?.id }
+        nonmutating set { lastSelection = newValue }
     }
 
     var body: some View {
@@ -36,7 +42,7 @@ struct DockItemsTab: View {
             }
 
             VStack(spacing: 0) {
-                List(selection: $selection) {
+                List(selection: Binding(get: { selection }, set: { selection = $0 })) {
                     ForEach(store.items) { item in
                         DockItemRow(item: item)
                             .tag(item.id)
@@ -72,7 +78,7 @@ struct DockItemsTab: View {
             minimizedWindowsSettings
 
             if let selectedItem {
-                // Widget settings views seed @State from their instance; a fresh identity per
+                // Widget settings views keep unsaved text and searches in @State; a fresh identity per
                 // item keeps one widget's settings from leaking into another of the same type.
                 DockItemInspector(item: selectedItem)
                     .id(selectedItem.id)
@@ -82,7 +88,6 @@ struct DockItemsTab: View {
             }
         }
         .padding(20)
-        .onChange(of: store.activeProfileID) { selection = nil }
     }
 
     /// Applies to every profile: it's a dock setting, edited here because this is where the

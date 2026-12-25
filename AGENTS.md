@@ -24,7 +24,7 @@ Don't commit a generated project or add an Xcode project of your own.
 | `App/Resources` | `Info.plist`, entitlements, app icon. |
 | `App/project.yml` | XcodeGen spec for the generated `App/OpenDock.xcodeproj`. Mirrors the upcoming features and main-actor default isolation from `Package.swift`; new modules go in `Package.swift`'s `appModules` only. |
 | `Tests/DockCoreTests`, `Tests/SystemServicesTests`, `Tests/WidgetTests`, `Tests/ScriptedWidgetTests`, `Tests/DockShellTests` | Unit tests. `WidgetTests` also checks `docs/widgets.md` against the widget schemas. `ScriptedWidgetTests` covers the runtime; the tests that run JavaScript sit behind `#if canImport(JavaScriptCore)`. |
-| `scripts/` | `build-app.sh` wraps the SwiftPM binary into `build/OpenDock.app`. |
+| `scripts/` | `build-app.sh` wraps the SwiftPM binary into `build/OpenDock.app`. `docker-swift.sh` runs lint and the portable tests on Linux. |
 
 ## Commands
 
@@ -35,6 +35,7 @@ Building needs macOS with Xcode 26 or later (Swift 6.2+, macOS 26 SDK).
 | `make build` | Debug build and `.app` bundle |
 | `make run` | Debug build, then (re)launch the app |
 | `make test` | Unit tests (`swift test`) |
+| `make test-linux` | `DockCoreTests` and `ScriptedWidgetTests` in Docker, for machines without a Mac |
 | `make widget-docs` | Regenerate the settings tables in `docs/widgets.md` from the widget schemas |
 | `make release-native` | Optimized (`-O`) build and bundle for this Mac's architecture |
 | `make format` | Format Swift sources in place (swift-format, per `.swift-format`) |
@@ -45,6 +46,12 @@ Building needs macOS with Xcode 26 or later (Swift 6.2+, macOS 26 SDK).
 
 Before you open or update a PR, run `make format`, `make lint`, `make test`, and
 `make release-native`, and make sure none of them adds warnings. CI also builds with `-O`, and some compiler crashes only show up there.
+
+Without a Mac, run `make format`, `make lint` and `make test-linux` before each push. They run
+Swift in Docker, start Docker if needed, and download its image the first time. They cover
+about two thirds of the tests, but not AppKit, SwiftUI or JavaScriptCore code, which needs CI
+or a Mac. Don't set up a Swift toolchain or a scratch package by hand.
+
 If several agents share a checkout, give each its own build directory
 (`swift build --scratch-path .build-<name>`, same for `swift test`) and its own set of files.
 
@@ -59,6 +66,9 @@ App logs: `log stream --predicate 'subsystem == "com.newyorkcompute.opendock"' -
   (decoding, file or process I/O) `@concurrent`. Guard shared state with `Mutex`, not `NSLock`
   and `@unchecked Sendable`.
 - **Observation:** `@Observable` only. No `ObservableObject`, `@Published`, or Combine.
+- **Effects:** no `onChange`, `onAppear`, `onDisappear`, `onReceive`, or `task` without a
+  `// effect: why` comment above it; `make lint` checks. First try to compute the value, or to do
+  the work in the action or binding that causes it. For polling in a tile, use `.whileDockIsVisible`.
 - **Tests:** Swift Testing only (`import Testing`, `@Suite`, `@Test`, `#expect`), never XCTest.
   Put logic that doesn't need a screen in `DockCore` so it can be tested.
 - **Persistence:** change the layout and settings only through `DockStore` methods;

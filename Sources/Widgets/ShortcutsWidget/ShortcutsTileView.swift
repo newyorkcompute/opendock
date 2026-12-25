@@ -45,6 +45,8 @@ struct ShortcutsTileView: View {
                 chevron
             }
         }
+        // effect: shortcuts are added and removed in another app, and a run can start from the popover
+        // too.
         .task { await service.refresh() }
         .task(id: state) { await fadeOutcome() }
     }
@@ -92,7 +94,7 @@ struct ShortcutsTileView: View {
     }
 
     private func run(_ name: String) {
-        updater(settings.recording(name))
+        updater { ShortcutsSettings.record(name, in: &$0) }
         Task { await service.run(name) }
     }
 

@@ -34,7 +34,7 @@ struct StickyNoteSettingsView: View {
     private var colorBinding: Binding<StickyNoteColor> {
         Binding(
             get: { settings.color },
-            set: { updater.set(StickyNoteSettings.color.name, to: $0.rawValue, in: instance) }
+            set: { updater.set(StickyNoteSettings.color.name, to: $0.rawValue) }
         )
     }
 }

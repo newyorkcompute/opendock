@@ -11,7 +11,7 @@ import Testing
 struct TimerSettingsTests {
     private func placement(
         _ typeID: String, _ settings: [String: String],
-        onUpdate: @escaping @MainActor (WidgetInstance) -> Void = { _ in }
+        onUpdate: @escaping @MainActor (WidgetSettingsUpdater.Edit) -> Void = { _ in }
     ) -> WidgetPlacements.Placement {
         let id = UUID()
         return .init(
@@ -73,11 +73,11 @@ struct TimerSettingsTests {
     }
 
     @Test func disablingAnAlarmChangesOnlyThatSetting() throws {
-        var saved: WidgetInstance?
-        let on = placement(BuiltInWidgetID.alarm, ["enabled": "true", "label": "Tea"]) { saved = $0 }
+        var stored = ["enabled": "true", "label": "Tea"]
+        let on = placement(BuiltInWidgetID.alarm, stored) { $0(&stored) }
         let request = try #require(AlarmWidget.requests(for: placements([on])).first)
         request.disable()
-        #expect(saved?.settings == ["enabled": "false", "label": "Tea"])
+        #expect(stored == ["enabled": "false", "label": "Tea"])
     }
 
     @Test func countdownsNeedADateAndNotifications() {

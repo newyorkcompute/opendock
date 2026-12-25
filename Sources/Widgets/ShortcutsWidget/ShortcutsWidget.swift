@@ -65,10 +65,9 @@ struct ShortcutsSettings {
     var showName: Bool { Self.showName.boolValue(in: instance.settings) }
     var recents: [String] { ShortcutHistory.names(from: Self.recents.value(in: instance.settings)) }
 
-    /// `instance` with `name` recorded as the latest run.
-    func recording(_ name: String) -> WidgetInstance {
-        var copy = instance
-        copy.settings[Self.recents.name] = ShortcutHistory.stored(ShortcutHistory.adding(name, to: recents))
-        return copy
+    /// Records `name` as the latest run in a tile's stored settings.
+    static func record(_ name: String, in settings: inout [String: String]) {
+        let names = ShortcutHistory.names(from: recents.value(in: settings))
+        settings[recents.name] = ShortcutHistory.stored(ShortcutHistory.adding(name, to: names))
     }
 }

@@ -154,6 +154,7 @@ public final class MediaRemoteHelperProvider: NowPlayingProvider {
         let process = makeProcess(entryPoint: "opendock_nowplaying_stream")
         let output = Pipe()
         let input = Pipe()
+        input.failWritesAfterReaderCloses()
         process.standardOutput = output
         process.standardInput = input
         process.standardError = FileHandle.nullDevice

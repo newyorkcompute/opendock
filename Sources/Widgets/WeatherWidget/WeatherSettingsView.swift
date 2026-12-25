@@ -6,7 +6,7 @@ import SystemServices
 /// Settings for one weather tile: units, caption, and where the weather is for.
 struct WeatherSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
     @State private var service = WeatherService.shared
 
     /// True while the user has picked "City", even before choosing one.
@@ -17,7 +17,7 @@ struct WeatherSettingsView: View {
     @State private var searchFailed = false
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
         _usesCity = State(initialValue: WeatherLocationSettings.location(from: instance.settings).place != nil)
     }
 
@@ -28,7 +28,7 @@ struct WeatherSettingsView: View {
             Picker(
                 "Temperature",
                 selection: updater.choiceBinding(
-                    WeatherSettings.unit, in: $instance, default: TemperatureUnit.preferred())
+                    WeatherSettings.unit, in: instance, default: TemperatureUnit.preferred())
             ) {
                 Text("Celsius (°C)").tag(TemperatureUnit.celsius)
                 Text("Fahrenheit (°F)").tag(TemperatureUnit.fahrenheit)
@@ -37,7 +37,7 @@ struct WeatherSettingsView: View {
             Picker(
                 "Caption",
                 selection: updater.choiceBinding(
-                    WeatherSettings.caption, in: $instance, default: WeatherSettings.Caption.location)
+                    WeatherSettings.caption, in: instance, default: WeatherSettings.Caption.location)
             ) {
                 Text("Location name").tag(WeatherSettings.Caption.location)
                 Text("Conditions").tag(WeatherSettings.Caption.condition)
@@ -58,6 +58,7 @@ struct WeatherSettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        // effect: each keystroke cancels the search before it, and so does closing the settings.
         .task(id: query) {
             await search()
         }
@@ -103,8 +104,7 @@ struct WeatherSettingsView: View {
     }
 
     private func choose(_ place: WeatherPlace) {
-        WeatherLocationSettings.write(.place(place), into: &instance.settings)
-        updater(instance)
+        updater { WeatherLocationSettings.write(.place(place), into: &$0) }
         query = ""
         results = []
     }
@@ -166,8 +166,7 @@ struct WeatherSettingsView: View {
                 usesCity = newValue
                 guard !newValue else { return }
                 // Back to the current location right away; a city only takes effect once chosen.
-                WeatherLocationSettings.write(.current, into: &instance.settings)
-                updater(instance)
+                updater { WeatherLocationSettings.write(.current, into: &$0) }
                 results = []
                 query = ""
             }

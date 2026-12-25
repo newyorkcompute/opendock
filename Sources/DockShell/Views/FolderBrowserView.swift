@@ -36,6 +36,7 @@ struct FolderBrowserView: View {
         }
         .padding(12)
         .frame(minWidth: Self.gridWidth(columns: Self.minColumns), alignment: .leading)
+        // effect: the folder is watched only while the popover is open.
         .onAppear { model.start() }
         .onDisappear { model.stop() }
     }
@@ -200,6 +201,7 @@ private struct FolderEntryCell: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .help(entry.name)
+        // effect: finding an icon is too slow to do each time the cell is drawn.
         .task(id: entry.url) {
             let image = NSWorkspace.shared.icon(forFile: entry.url.path)
             // Sized up so the 48-point icon is drawn from a sharp representation on Retina.

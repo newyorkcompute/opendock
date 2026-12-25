@@ -36,6 +36,7 @@ struct WeatherPopoutView: View {
         }
         .padding(16)
         .frame(width: 340, alignment: .leading)
+        // effect: what's on screen should be current, not from the last refresh.
         .task(id: settings.location) {
             await feed.refresh()
         }

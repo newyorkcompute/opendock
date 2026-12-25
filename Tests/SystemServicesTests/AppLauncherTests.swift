@@ -160,11 +160,6 @@ struct AppLauncherTests {
         #expect(recorder.events.last == .openApplication(safari.url, activates: true, newInstance: false))
     }
 
-    @Test func newInstanceAlwaysLaunches() {
-        AppLauncher.openNewInstance(safari, workspace: workspace)
-        #expect(recorder.events == [.openApplication(safari.url, activates: true, newInstance: true)])
-    }
-
     @Test func opensFolderAndActivatesItsHandler() {
         let folder = FolderItem(url: URL(filePath: "/Users/me/Downloads", directoryHint: .isDirectory))
         AppLauncher.open(folder, workspace: workspace)

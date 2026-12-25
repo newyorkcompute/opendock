@@ -40,7 +40,7 @@ struct StickyNoteEditor: View {
 
     var body: some View {
         let stored = StickyNoteSettings.text.value(in: instance.settings)
-        TextEditor(text: $text)
+        TextEditor(text: typedText)
             .font(font)
             .foregroundStyle(ink)
             .tint(ink)
@@ -48,7 +48,8 @@ struct StickyNoteEditor: View {
             .focused($isFocused)
             .frame(minHeight: minHeight)
             .accessibilityLabel("Note")
-            .onChange(of: text) { scheduleCommit() }
+            // effect: the note can be edited in two places at once, the popover takes the keyboard when
+            // it opens, and closing it saves what was typed.
             .onChange(of: stored) { _, newValue in
                 // Edited in the other place (Settings while the popover is open, or the
                 // other way round), or imported: show that, unless it's our own write.
@@ -71,6 +72,18 @@ struct StickyNoteEditor: View {
             }
     }
 
+    /// Saves what's typed after a pause.
+    private var typedText: Binding<String> {
+        Binding(
+            get: { text },
+            set: { newValue in
+                guard newValue != text else { return }
+                text = newValue
+                scheduleCommit()
+            }
+        )
+    }
+
     private func scheduleCommit() {
         pendingCommit?.cancel()
         pendingCommit = Task {
@@ -84,6 +97,6 @@ struct StickyNoteEditor: View {
         let value = StickyNoteText.storageValue(for: text)
         guard value != committed else { return }
         committed = value
-        updater.set(StickyNoteSettings.text.name, to: value, in: instance)
+        updater.set(StickyNoteSettings.text.name, to: value)
     }
 }

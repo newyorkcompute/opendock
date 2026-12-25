@@ -36,15 +36,14 @@ struct ScriptedTileView: View {
         WidgetTile(minWidth: model.tile?.minWidth.map { $0 * iconSize / scale }) {
             content(packageID: packageID, package: package)
         }
+        // effect: the script runs only while its tile is drawn, and starts over when its input changes.
         .task(id: key) {
             library.loadIfNeeded()
             await model.run(
                 package: package, settings: instance.settings, compact: edge.isVertical, visible: isVisible,
                 library: library
             ) { writes in
-                var copy = instance
-                for (key, value) in writes { copy.settings[key] = value }
-                updater(copy)
+                updater { $0.merge(writes) { _, new in new } }
             }
         }
         .accessibilityElement(children: .ignore)

@@ -7,27 +7,27 @@ import SystemServices
 /// it measures.
 struct NetworkSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
     @State private var monitor = NetworkActivityMonitor.shared
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     private var selection: NetworkInterfaceSelection { NetworkSettings.selection(in: instance) }
 
     var body: some View {
         Form {
-            Toggle("Show download", isOn: updater.boolBinding(NetworkSettings.showDownload, in: $instance))
-            Toggle("Show upload", isOn: updater.boolBinding(NetworkSettings.showUpload, in: $instance))
-            Toggle("Show history", isOn: updater.boolBinding(NetworkSettings.showHistory, in: $instance))
+            Toggle("Show download", isOn: updater.boolBinding(NetworkSettings.showDownload, in: instance))
+            Toggle("Show upload", isOn: updater.boolBinding(NetworkSettings.showUpload, in: instance))
+            Toggle("Show history", isOn: updater.boolBinding(NetworkSettings.showHistory, in: instance))
 
-            Picker("Unit", selection: updater.stringBinding(NetworkSettings.unit, in: $instance)) {
+            Picker("Unit", selection: updater.stringBinding(NetworkSettings.unit, in: instance)) {
                 Text("Bytes (KB/s, MB/s)").tag(NetworkRateUnit.bytes.rawValue)
                 Text("Bits (Kb/s, Mb/s)").tag(NetworkRateUnit.bits.rawValue)
             }
 
-            Picker("Interface", selection: updater.stringBinding(NetworkSettings.interface, in: $instance)) {
+            Picker("Interface", selection: updater.stringBinding(NetworkSettings.interface, in: instance)) {
                 Text("All connected").tag("")
                 ForEach(interfaceChoices) { choice in
                     Text(choice.title).tag(choice.name)
@@ -36,6 +36,8 @@ struct NetworkSettingsView: View {
 
             WidgetCaption("The tile shows both speeds when both are turned off.")
         }
+        // effect: the list of interfaces is empty until something has sampled, and there may be no tile
+        // to do it.
         .onAppear { monitor.refreshIfStale() }
     }
 

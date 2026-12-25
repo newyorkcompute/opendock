@@ -8,43 +8,46 @@ import SwiftUI
 /// away, not on every keystroke, so typing doesn't rewrite `dock.json` over and over.
 ///
 /// ```swift
-/// WidgetTextSetting("Label", key: ClockSettings.label, instance: $instance)
+/// WidgetTextSetting("Label", key: ClockSettings.label, instance: instance)
 /// ```
 public struct WidgetTextSetting: View {
     private let title: LocalizedStringKey
     private let key: WidgetSettingKey
-    private let instance: Binding<WidgetInstance>
+    private let instance: WidgetInstance
     private let prompt: Text?
 
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var text: String
+    /// What's typed but not saved yet. Nil shows the stored value.
+    @State private var draft: String?
 
     /// - Parameters:
     ///   - title: The field's label.
     ///   - key: The `.text` key to edit.
-    ///   - instance: The settings view's copy of the instance; the saved value is written
-    ///     into it too.
+    ///   - instance: The widget the setting belongs to.
     ///   - prompt: Placeholder shown while the field is empty.
     public init(
-        _ title: LocalizedStringKey, key: WidgetSettingKey, instance: Binding<WidgetInstance>, prompt: Text? = nil
+        _ title: LocalizedStringKey, key: WidgetSettingKey, instance: WidgetInstance, prompt: Text? = nil
     ) {
         self.title = title
         self.key = key
         self.instance = instance
         self.prompt = prompt
-        _text = State(initialValue: key.value(in: instance.wrappedValue.settings))
     }
 
     public var body: some View {
-        TextField(title, text: $text, prompt: prompt)
+        TextField(title, text: Binding(get: { draft ?? stored }, set: { draft = $0 }), prompt: prompt)
             .onSubmit(commit)
+            // effect: closing the settings doesn't submit the field, and what was typed should still be
+            // saved.
             .onDisappear(perform: commit)
     }
 
+    private var stored: String { key.value(in: instance.settings) }
+
     private func commit() {
-        guard text != key.value(in: instance.wrappedValue.settings) else { return }
-        instance.wrappedValue.settings[key.name] = text
-        updater(instance.wrappedValue)
+        guard let draft else { return }
+        self.draft = nil
+        if draft != stored { updater.set(key.name, to: draft) }
     }
 }
 
