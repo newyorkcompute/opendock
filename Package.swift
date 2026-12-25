@@ -48,7 +48,7 @@ let package = Package(
         .library(name: "OpenDockNowPlayingHelper", type: .dynamic, targets: ["NowPlayingHelper"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0")
     ],
     targets: [
         // MARK: Foundation layers
