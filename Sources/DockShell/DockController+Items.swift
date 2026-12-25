@@ -417,3 +417,6 @@ extension DockController {
         }
     }
 }
+
+/// Temporary, to time an incremental build.
+func timingProbe(_ value: Int) -> Int { value + 1 }
