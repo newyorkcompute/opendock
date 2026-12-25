@@ -105,6 +105,8 @@ import PackageDescription
 let shims: [Target.Dependency] = ["os", "CoreGraphics"]
 let settings: [SwiftSetting] = [
     .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
     .unsafeFlags(["-Xfrontend", "-import-module", "-Xfrontend", "CoreGraphics"]),
 ]
 let package = Package(

@@ -29,6 +29,15 @@ struct WidgetTickingTests {
         #expect(WidgetTickSchedule.start(for: 60, now: base.addingTimeInterval(59.9)) == start)
         #expect(WidgetTickSchedule.start(for: 60, now: base.addingTimeInterval(60)) == start.addingTimeInterval(60))
     }
+
+    @Test func anIdleClockKeepsTheTimeInsteadOfTheLastHour() {
+        let hour = Date(timeIntervalSinceReferenceDate: 3600 * 100)
+        let now = hour.addingTimeInterval(41 * 60)
+        let idle = WidgetTickSchedule.idleInterval
+        #expect(WidgetTickSchedule.date(forTick: hour, period: idle, now: now) == now)
+        // Ticking, the digits stay on the tick.
+        #expect(WidgetTickSchedule.date(forTick: hour, period: 60, now: now) == hour)
+    }
 }
 
 extension Double {

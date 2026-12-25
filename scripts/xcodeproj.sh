@@ -43,9 +43,12 @@ if [[ -f "$ROOT/.env.local" ]]; then
     eval "$ENV_SNAPSHOT"
 fi
 
-# project.yml reads these with ${OPENDOCK_SIGN_IDENTITY} and ${SPARKLE_PUBLIC_ED_KEY}.
+# project.yml reads these with ${OPENDOCK_SIGN_IDENTITY} and so on.
 export OPENDOCK_SIGN_IDENTITY="${OPENDOCK_SIGN_IDENTITY:--}"
 export SPARKLE_PUBLIC_ED_KEY="${SPARKLE_PUBLIC_ED_KEY:-}"
+# The Sparkle version has one home, Package.swift.
+SPARKLE_VERSION="$(scripts/sparkle-version.sh)"
+export SPARKLE_VERSION
 
 xcodegen generate --spec "$ROOT/App/project.yml"
 if [[ "$OPENDOCK_SIGN_IDENTITY" != "-" ]]; then

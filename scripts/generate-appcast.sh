@@ -7,15 +7,14 @@
 #   OPENDOCK_RELEASE_VERSION  version in the zip name, including a pre-release suffix.
 #   RELEASE_TAG               git tag (v1.2.3). Defaults to v$OPENDOCK_RELEASE_VERSION.
 #
-# The tool version must match Package.swift's Sparkle dependency. Enclosure URLs point at
+# The tools come from the Sparkle version in Package.swift. Enclosure URLs point at
 # the GitHub release asset for RELEASE_TAG. GitHub's /releases/latest/download/appcast.xml
 # (SUFeedURL) then serves whichever release is the latest non-prerelease.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Keep in lockstep with Package.swift.
-SPARKLE_VERSION="2.10.0"
+SPARKLE_VERSION="$("$ROOT/scripts/sparkle-version.sh")"
 
 if [[ -f "$ROOT/.env.local" ]]; then
     ENV_SNAPSHOT="$(export -p | grep -E '^declare -x SPARKLE_PRIVATE_KEY=' || true)"
@@ -25,9 +24,6 @@ if [[ -f "$ROOT/.env.local" ]]; then
     set +a
     eval "$ENV_SNAPSHOT"
 fi
-
-grep -q "exact: \"${SPARKLE_VERSION}\"" "$ROOT/Package.swift" \
-    || { echo "Sparkle ${SPARKLE_VERSION} in this script does not match Package.swift" >&2; exit 1; }
 
 write_signed() {
     if [[ -n "${GITHUB_OUTPUT:-}" ]]; then

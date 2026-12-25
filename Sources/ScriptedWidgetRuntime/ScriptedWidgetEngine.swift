@@ -1,6 +1,7 @@
 #if canImport(JavaScriptCore)
     import Foundation
     import JavaScriptCore
+    import Synchronization
     import os
 
     /// What one call into a script produced, plus settings it asked to persist.
@@ -629,16 +630,19 @@
 
     /// Resumes a continuation exactly once. The success path can run before `arm`, from inside
     /// the call that installs it.
-    private final class ResumeGate: @unchecked Sendable {
-        private let lock = NSLock()
-        private var continuation: CheckedContinuation<String, any Error>?
-        private var pending: Result<String, ScriptedWidgetError>?
-        private var resumed = false
+    private final class ResumeGate: Sendable {
+        private struct State {
+            var continuation: CheckedContinuation<String, any Error>?
+            var pending: Result<String, ScriptedWidgetError>?
+            var resumed = false
+        }
+
+        private let state = Mutex(State())
 
         func arm(_ continuation: CheckedContinuation<String, any Error>) {
-            let pending: Result<String, ScriptedWidgetError>? = lock.withLock {
-                if resumed { return self.pending }
-                self.continuation = continuation
+            let pending: Result<String, ScriptedWidgetError>? = state.withLock { state in
+                if state.resumed { return state.pending }
+                state.continuation = continuation
                 return nil
             }
             if let pending { continuation.resume(with: pending.mapError { $0 }) }
@@ -648,12 +652,12 @@
         func fail(_ error: ScriptedWidgetError) { finish(.failure(error)) }
 
         private func finish(_ result: Result<String, ScriptedWidgetError>) {
-            let continuation: CheckedContinuation<String, any Error>? = lock.withLock {
-                if resumed { return nil }
-                resumed = true
-                pending = result
-                let continuation = self.continuation
-                self.continuation = nil
+            let continuation: CheckedContinuation<String, any Error>? = state.withLock { state in
+                if state.resumed { return nil }
+                state.resumed = true
+                state.pending = result
+                let continuation = state.continuation
+                state.continuation = nil
                 return continuation
             }
             continuation?.resume(with: result.mapError { $0 })
@@ -661,62 +665,61 @@
     }
 
     /// The settings a script can read and write during one call, and which of them changed.
-    private final class SettingsMirror: @unchecked Sendable {
+    private final class SettingsMirror: Sendable {
+        private struct State {
+            var settings: [String: String] = [:]
+            var writes: [String: String] = [:]
+        }
+
         let manifest: ScriptedWidgetManifest
-        private let lock = NSLock()
-        private var settings: [String: String] = [:]
-        private var writes: [String: String] = [:]
+        private let state = Mutex(State())
 
         init(manifest: ScriptedWidgetManifest) {
             self.manifest = manifest
         }
 
         func reset(to settings: [String: String]) {
-            lock.withLock {
-                self.settings = settings
-                writes = [:]
-            }
+            state.withLock { $0 = State(settings: settings) }
         }
 
         func jsonObject(for key: String) -> Any? {
-            let settings = lock.withLock { self.settings }
+            let settings = state.withLock { $0.settings }
             return manifest.scriptSettings(from: settings)[key]?.jsonObject
         }
 
         func set(_ input: ScriptedSettingsWrite.Input, for key: String) throws(ScriptedWidgetError) {
             let stored = try ScriptedSettingsWrite.storedString(input, for: key, in: manifest)
-            lock.withLock {
-                guard settings[key] != stored else { return }
-                settings[key] = stored
-                writes[key] = stored
+            state.withLock { state in
+                guard state.settings[key] != stored else { return }
+                state.settings[key] = stored
+                state.writes[key] = stored
             }
         }
 
         func takeWrites() -> [String: String] {
-            lock.withLock {
-                let writes = self.writes
-                self.writes = [:]
+            state.withLock { state in
+                let writes = state.writes
+                state.writes = [:]
                 return writes
             }
         }
 
         func discardWrites() {
-            lock.withLock { writes = [:] }
+            state.withLock { $0.writes = [:] }
         }
     }
 
     /// A small integer protected by a lock: the fetch generation, and how many fetches are in flight.
-    private final class CounterBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var value: Int
+    private final class CounterBox: Sendable {
+        private let value: Mutex<Int>
 
-        init(_ value: Int) { self.value = value }
+        init(_ value: Int) { self.value = Mutex(value) }
 
-        func get() -> Int { lock.withLock { value } }
+        func get() -> Int { value.withLock { $0 } }
 
         @discardableResult
         func increment() -> Int {
-            lock.withLock {
+            value.withLock { value in
                 value += 1
                 return value
             }
@@ -724,14 +727,14 @@
 
         /// False when `value` is already `max`.
         func begin(max: Int) -> Bool {
-            lock.withLock {
+            value.withLock { value in
                 if value >= max { return false }
                 value += 1
                 return true
             }
         }
 
-        func end() { lock.withLock { value = max(0, value - 1) } }
+        func end() { value.withLock { $0 = max(0, $0 - 1) } }
     }
 
     /// JavaScriptCore's execution time limit. The entry point, `JSContextGroupSetExecutionTimeLimit`,

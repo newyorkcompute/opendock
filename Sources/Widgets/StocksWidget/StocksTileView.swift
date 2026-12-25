@@ -18,6 +18,8 @@ struct StocksTileView: View {
     static let cyclePeriod: TimeInterval = 6
     /// Rows the list style fits in a tile.
     static let listRows = 3
+    /// Symbols the tooltip lists.
+    static let tooltipRows = 2 * listRows
 
     private var settings: StocksSettings { StocksSettings(instance: instance) }
 
@@ -30,12 +32,23 @@ struct StocksTileView: View {
 
     var body: some View {
         let symbols = settings.symbols
+        let refreshed = Self.refreshedSymbols(symbols, style: settings.style)
         labeledTile(symbols)
-            .task(id: RefreshKey(symbols: symbols, interval: settings.refreshInterval, isVisible: isVisible)) {
+            // effect: quotes are fetched only while the tile is on screen.
+            .task(id: RefreshKey(symbols: refreshed, interval: settings.refreshInterval, isVisible: isVisible)) {
                 // Polling stops with the dock hidden; the loop picks up where it left off on reveal.
-                guard isVisible, !symbols.isEmpty else { return }
-                await service.autoRefresh(symbols, every: settings.refreshInterval)
+                guard isVisible, !refreshed.isEmpty else { return }
+                await service.autoRefresh(refreshed, every: settings.refreshInterval)
             }
+    }
+
+    /// The symbols the tile keeps fresh: the ones it or its tooltip shows. The popover
+    /// fetches the rest of a long watchlist when it opens.
+    static func refreshedSymbols(_ symbols: [String], style: StocksSettings.Style) -> [String] {
+        switch style {
+        case .single, .list: Array(symbols.prefix(tooltipRows))
+        case .cycle: symbols
+        }
     }
 
     /// The cycle style redraws on its period so the spoken symbol matches the one on screen.
@@ -230,7 +243,7 @@ struct StocksTileView: View {
 
     private func helpText(for symbols: [String]) -> String {
         guard !symbols.isEmpty else { return "Stocks: add symbols in Settings" }
-        var lines = symbols.prefix(Self.listRows * 2).map(summary(for:))
+        var lines = symbols.prefix(Self.tooltipRows).map(summary(for:))
         if let fetchedAt = service.feed(for: symbols[0]).quote?.fetchedAt {
             lines.append("Updated \(fetchedAt.formatted(date: .omitted, time: .shortened))")
         }
