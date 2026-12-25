@@ -29,6 +29,7 @@ struct BatteryPopoutView: View {
         }
         .padding(16)
         .frame(width: 280, alignment: .leading)
+        // effect: what's on screen should be current, not from the last reading.
         .onAppear { monitor.refresh() }
     }
 }

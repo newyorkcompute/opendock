@@ -9,7 +9,6 @@ struct NetworkTileView: View {
     let instance: WidgetInstance
 
     @Environment(\.dockIconSize) private var iconSize
-    @Environment(\.dockIsVisible) private var isVisible
     @Environment(\.dockEdge) private var edge
     @State private var monitor = NetworkActivityMonitor.shared
 
@@ -31,10 +30,7 @@ struct NetworkTileView: View {
                 }
             }
         }
-        // The task dies with the dock, so a hidden dock samples nothing.
-        .task(id: isVisible) {
-            if isVisible { await monitor.autoRefresh() }
-        }
+        .whileDockIsVisible { await monitor.autoRefresh() }
         .help(helpText)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)

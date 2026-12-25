@@ -111,8 +111,8 @@ To check first that the zip was built by this repo's CI, run
 - Export and import your layout as JSON
 - Launch at login
 - Menu bar menu for showing and hiding the dock, adding items, and backups
-- A short welcome window on first launch, which can switch the starter apps for the ones
-  in Apple's Dock
+- Starts with the apps, folders, and spacers already in your Apple Dock, which it only reads
+- A short welcome window on first launch, which can switch those for a few common apps
 
 </details>
 
@@ -359,7 +359,7 @@ struct HelloTile: View {
   from `\.dockIconSize` too: it includes the tile's magnification, so the tile is laid
   out again, with sharp text, as it grows under the pointer. For a circular gauge, use
   `WidgetRing` rather than drawing your own.
-- Pause polling when `\.dockIsVisible` is false. For a tile that redraws on a schedule,
+- Poll in `.whileDockIsVisible { … }`, which stops while the dock is hidden. For a tile that redraws on a schedule,
   wrap it in `WidgetTicking(interval:) { now in … }`, which already slows to an hourly
   catch-up while the dock is hidden.
 - If the widget needs a permission, ask for it on its own only while
@@ -370,7 +370,7 @@ struct HelloTile: View {
   Implement `placementsChanged(_:)` instead: it's called with every instance of the widget in
   the active profile whenever the layout changes, whether or not their tiles are on screen.
 - Save settings through `\.widgetUpdateSettings`, never through your own files. In a
-  settings view, `updater.boolBinding(key, in: $instance)`, `stringBinding`, `intBinding`
+  settings view, `updater.boolBinding(key, in: instance)`, `stringBinding`, `intBinding`
   and `choiceBinding` give you bindings that read through the schema and persist each
   change; `WidgetTextSetting` is a text field that saves on submit rather than on every
   keystroke, and `WidgetCaption` is the footnote under a control.

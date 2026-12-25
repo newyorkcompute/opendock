@@ -54,6 +54,7 @@ struct ShortcutsPopoutView: View {
         }
         .padding(16)
         .frame(width: 320, alignment: .leading)
+        // effect: shortcuts are added and removed in another app, so the list is read again.
         .task { await service.refresh(force: true) }
     }
 
@@ -248,11 +249,11 @@ struct ShortcutsPopoutView: View {
     // MARK: Actions
 
     private func run(_ name: String) {
-        updater(settings.recording(name))
+        updater { ShortcutsSettings.record(name, in: &$0) }
         Task { await service.run(name) }
     }
 
     private func pin(_ name: String) {
-        updater.set(ShortcutsSettings.shortcut.name, to: name, in: instance)
+        updater.set(ShortcutsSettings.shortcut.name, to: name)
     }
 }

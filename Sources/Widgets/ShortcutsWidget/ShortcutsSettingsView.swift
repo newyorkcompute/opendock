@@ -7,12 +7,12 @@ import SystemServices
 /// its name.
 struct ShortcutsSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
     @State private var service = ShortcutsService.shared
     @State private var customSymbol: String
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
         let symbol = ShortcutsSettings.symbol.value(in: instance.settings)
         _customSymbol = State(initialValue: ShortcutSymbols.suggested.contains(symbol) ? "" : symbol)
     }
@@ -45,11 +45,11 @@ struct ShortcutsSettingsView: View {
             }
             availability
 
-            Toggle("Show name", isOn: updater.boolBinding(ShortcutsSettings.showName, in: $instance))
+            Toggle("Show name", isOn: updater.boolBinding(ShortcutsSettings.showName, in: instance))
 
             Picker(
                 "Color",
-                selection: updater.choiceBinding(ShortcutsSettings.color, in: $instance, default: ShortcutTint.default)
+                selection: updater.choiceBinding(ShortcutsSettings.color, in: instance, default: ShortcutTint.default)
             ) {
                 ForEach(ShortcutTint.allCases, id: \.self) { tint in
                     Label {
@@ -66,19 +66,12 @@ struct ShortcutsSettingsView: View {
             LabeledContent("Icon") {
                 VStack(alignment: .leading, spacing: 8) {
                     symbolGrid
-                    TextField("Other SF Symbol", text: $customSymbol, prompt: Text("Any SF Symbol name"))
+                    TextField("Other SF Symbol", text: customSymbolBinding, prompt: Text("Any SF Symbol name"))
                         .textFieldStyle(.roundedBorder)
-                        .onChange(of: customSymbol) { _, newValue in
-                            // Applied as soon as it names a symbol this Mac has; clearing the
-                            // field leaves the icon alone, since the grid is there to pick one.
-                            let trimmed = newValue.trimmingCharacters(in: .whitespaces)
-                            if !trimmed.isEmpty, ShortcutSymbolResolver.symbol(for: trimmed) == trimmed {
-                                setSymbol(trimmed)
-                            }
-                        }
                 }
             }
         }
+        // effect: shortcuts are added and removed in another app, so the list is read again.
         .task { await service.refresh() }
     }
 
@@ -126,16 +119,27 @@ struct ShortcutsSettingsView: View {
     private var shortcutBinding: Binding<String> {
         Binding(
             get: { settings.shortcutName ?? "" },
+            set: { updater.set(ShortcutsSettings.shortcut.name, to: $0) }
+        )
+    }
+
+    /// Applied as soon as it names a symbol this Mac has; clearing the field leaves the icon
+    /// alone, since the grid is there to pick one.
+    private var customSymbolBinding: Binding<String> {
+        Binding(
+            get: { customSymbol },
             set: { newValue in
-                instance.settings[ShortcutsSettings.shortcut.name] = newValue
-                updater(instance)
+                customSymbol = newValue
+                let trimmed = newValue.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty, ShortcutSymbolResolver.symbol(for: trimmed) == trimmed {
+                    setSymbol(trimmed)
+                }
             }
         )
     }
 
     private func setSymbol(_ symbol: String) {
         guard symbol != settings.symbol else { return }
-        instance.settings[ShortcutsSettings.symbol.name] = symbol
-        updater(instance)
+        updater.set(ShortcutsSettings.symbol.name, to: symbol)
     }
 }

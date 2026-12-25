@@ -6,21 +6,21 @@ import SystemServices
 /// Settings for one Now Playing tile.
 struct NowPlayingSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
     @State private var monitor = NowPlayingMonitor.shared
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     var body: some View {
         Form {
             Toggle(
                 "Show play/pause and skip buttons",
-                isOn: updater.boolBinding(NowPlayingSettings.showControls, in: $instance))
+                isOn: updater.boolBinding(NowPlayingSettings.showControls, in: instance))
             Toggle(
                 "Keep the tile visible when nothing is playing",
-                isOn: updater.boolBinding(NowPlayingSettings.showWhenIdle, in: $instance))
+                isOn: updater.boolBinding(NowPlayingSettings.showWhenIdle, in: instance))
 
             Section {
                 WidgetCaption(sourceDescription)

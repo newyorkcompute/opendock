@@ -39,8 +39,6 @@ struct FocusTimerTileView: View {
             .accessibilityLabel(
                 "\(FocusTimerText.caption(for: timer)), \(TimerFormatting.countdown(timer.remaining(at: now))) left")
         }
-        .onAppear(perform: sync)
-        .onChange(of: instance.settings) { sync() }
     }
 
     private func ring(_ timer: FocusTimer, color: Color, at now: Date) -> some View {
@@ -56,11 +54,6 @@ struct FocusTimerTileView: View {
                 .foregroundStyle(color)
         }
         .opacity(timer.isIdle ? 0.7 : 1)
-    }
-
-    /// Hand the settings' durations to the shared timer.
-    private func sync() {
-        sessions.updateFocus(id, plan: settings.plan, options: settings.options)
     }
 }
 
@@ -148,7 +141,6 @@ struct FocusTimerPopoutView: View {
         }
         .padding(16)
         .frame(width: 264)
-        .onAppear { sessions.updateFocus(id, plan: settings.plan, options: settings.options) }
     }
 
     /// One dot per session in the cycle, filled for the ones done.
@@ -169,10 +161,10 @@ struct FocusTimerPopoutView: View {
 /// Settings for one focus timer tile: the durations and what happens when a phase ends.
 struct FocusTimerSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     var body: some View {
@@ -180,23 +172,23 @@ struct FocusTimerSettingsView: View {
         Form {
             Stepper(
                 "Focus: \(TimerFormatting.minutes(Int(plan.focus / 60)))",
-                value: updater.intBinding(FocusTimerSettings.focusMinutes, in: $instance), in: 1 ... 180, step: 5)
+                value: updater.intBinding(FocusTimerSettings.focusMinutes, in: instance), in: 1 ... 180, step: 5)
             Stepper(
                 "Break: \(TimerFormatting.minutes(Int(plan.shortBreak / 60)))",
-                value: updater.intBinding(FocusTimerSettings.shortBreakMinutes, in: $instance), in: 1 ... 60)
+                value: updater.intBinding(FocusTimerSettings.shortBreakMinutes, in: instance), in: 1 ... 60)
             Stepper(
                 "Long break: \(TimerFormatting.minutes(Int(plan.longBreak / 60)))",
-                value: updater.intBinding(FocusTimerSettings.longBreakMinutes, in: $instance), in: 1 ... 120, step: 5)
+                value: updater.intBinding(FocusTimerSettings.longBreakMinutes, in: instance), in: 1 ... 120, step: 5)
             Stepper(
                 "Sessions per cycle: \(plan.sessionsBeforeLongBreak)",
-                value: updater.intBinding(FocusTimerSettings.sessionsBeforeLongBreak, in: $instance), in: 1 ... 12)
+                value: updater.intBinding(FocusTimerSettings.sessionsBeforeLongBreak, in: instance), in: 1 ... 12)
 
             Toggle(
                 "Start the next session or break automatically",
-                isOn: updater.boolBinding(FocusTimerSettings.autoStart, in: $instance))
+                isOn: updater.boolBinding(FocusTimerSettings.autoStart, in: instance))
             Toggle(
                 "Notify when a session or break ends",
-                isOn: updater.boolBinding(FocusTimerSettings.notify, in: $instance))
+                isOn: updater.boolBinding(FocusTimerSettings.notify, in: instance))
             Text("Notifications show as banners; macOS asks once to allow them. The timer stops when OpenDock quits.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

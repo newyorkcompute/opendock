@@ -29,6 +29,10 @@ public enum FocusTimerWidget: DockWidget {
     /// A running timer keeps going while its profile isn't shown; it's forgotten once its
     /// item is gone from every profile.
     public static func placementsChanged(_ placements: WidgetPlacements) {
+        for placement in placements.active {
+            let settings = FocusTimerSettings(instance: placement.instance)
+            TimerSessions.shared.updateFocus(placement.id, plan: settings.plan, options: settings.options)
+        }
         TimerSessions.shared.pruneFocusTimers(keeping: placements.allIDs)
     }
 }
@@ -132,7 +136,7 @@ public enum AlarmWidget: DockWidget {
                 id: placement.id, schedule: settings.schedule, label: settings.label, sound: settings.sound
             ) {
                 // A one-off alarm that has rung and been stopped turns itself off.
-                placement.updater.set(AlarmSettings.enabled.name, to: "false", in: placement.instance)
+                placement.updater.set(AlarmSettings.enabled.name, to: "false")
             }
         }
     }
