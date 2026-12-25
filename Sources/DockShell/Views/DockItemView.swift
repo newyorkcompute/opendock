@@ -363,8 +363,6 @@ struct WidgetItemView: View {
     @Environment(\.dockEdge) private var edge
 
     @State private var showingPopout = false
-    /// How far the dock has magnified the tile, read back from the size it lays it out at.
-    @State private var scale = 1.0
 
     private var hasPopout: Bool { registry.popout(for: instance) != nil }
 
@@ -373,55 +371,139 @@ struct WidgetItemView: View {
     }
 
     var body: some View {
-        // Magnified tiles are laid out again at the larger icon size rather than scaled
-        // up, so their text and symbols are drawn sharp at every size.
+        MagnifiedWidgetTile(itemID: item.id, content: registry.view(for: instance), updater: updater)
+            .padding(edge.facingSide, 6) // keep baseline aligned with apps
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard hasPopout else { return }
+                showingPopout.toggle()
+            }
+            .dockItemPopover(
+                isPresented: $showingPopout, item: item.id, open: { if hasPopout { showingPopout = true } }
+            ) {
+                if let popout = registry.popout(for: instance) {
+                    popout.environment(\.widgetUpdateSettings, updater)
+                }
+            }
+            .widgetTileAccessibility(hasPopout: hasPopout) { showingPopout = true }
+            .contextMenu {
+                Text(registry.displayName(for: instance))
+                Divider()
+                if hasPopout {
+                    Button("Open") { showingPopout = true }
+                }
+                Button("Duplicate") {
+                    if let index = store.items.firstIndex(where: { $0.id == item.id }) {
+                        store.insert(.widget(instance.typeID, settings: instance.settings), at: index + 1)
+                    }
+                }
+                Divider()
+                Button("Remove from Dock", role: .destructive) { store.remove(id: item.id) }
+            }
+    }
+}
+
+/// A widget's tile at the size the dock magnifies it to. Its own view, so that following the
+/// magnification leaves the menu, popover, and gestures around the tile alone.
+///
+/// Magnified tiles are laid out again at the larger icon size rather than scaled up, so their
+/// text and symbols are sharp. That's by far the costliest part of a pointer move, so while the
+/// tile's size is changing it's done only at every `DockMagnification.tileScaleStep`, with the
+/// small difference made up by scaling. Once the size holds still, the tile is laid out at
+/// exactly that size.
+private struct MagnifiedWidgetTile: View {
+    let itemID: DockItem.ID
+    let content: AnyView
+    let updater: WidgetSettingsUpdater
+
+    @Environment(DockShellState.self) private var shellState
+    @Environment(\.dockIconSize) private var iconSize
+    @Environment(\.dockEdge) private var edge
+    @Environment(\.displayScale) private var displayScale
+
+    /// The scale the tile is laid out at.
+    @State private var scale = 1.0
+    /// How far the resting tile's origin is past a whole pixel. The scaled view starts that much
+    /// earlier, on the pixel, so the tile's parts round to the same pixels as without scaling.
+    @State private var overhang = CGSize.zero
+    @State private var settling = Settling()
+
+    /// How long the size has to hold still before the tile is laid out at exactly that size.
+    private static let settleDelay = Duration.milliseconds(80)
+
+    /// Not observed: it changes with every pointer move.
+    private final class Settling {
+        var target = Placement()
+        var task: Task<Void, Never>?
+    }
+
+    private nonisolated struct Placement: Equatable, Sendable {
+        /// How far the dock has magnified the tile, read back from the size it lays it out at.
+        var scale = 1.0
+        var overhang = CGSize.zero
+    }
+
+    var body: some View {
         WidgetMagnifier(scale: scale, anchor: edge.unitPoint) {
-            registry.view(for: instance)
+            content
                 .environment(\.dockIconSize, iconSize * scale)
                 .environment(\.dockWidgetScale, scale)
                 .environment(\.widgetUpdateSettings, updater)
                 // Widgets that take drops (the AirDrop tile) are highlighted like the Trash.
                 .dropTargetRing(
-                    shown: shellState.dropTargetItemID == item.id,
+                    shown: shellState.dropTargetItemID == itemID,
                     cornerRadius: WidgetMetrics.cornerRadius(for: iconSize * scale))
         }
-        .onGeometryChange(for: Double.self) { [iconSize, axis = edge.axis] proxy in
+        .padding(EdgeInsets(top: overhang.height, leading: overhang.width, bottom: 0, trailing: 0))
+        .visualEffect { [scale, overhang, iconSize, axis = edge.axis, anchor = edge.unitPoint] content, proxy in
+            let size = CGSize(
+                width: proxy.size.width - overhang.width, height: proxy.size.height - overhang.height)
+            let target = DockMagnification.tileScale(height: axis.thickness(of: size), iconSize: iconSize)
+            return content.scaleEffect(target / scale, anchor: anchor)
+        }
+        .padding(EdgeInsets(top: -overhang.height, leading: -overhang.width, bottom: 0, trailing: 0))
+        .onGeometryChange(for: Placement.self) { [iconSize, displayScale, axis = edge.axis] proxy in
+            let origin = proxy.frame(in: .global).origin
+            func pastPixel(_ x: CGFloat) -> CGFloat { x - (x * displayScale).rounded(.down) / displayScale }
             // Tiles are an icon thick across the dock; that's what magnification grows.
-            DockMagnification.tileScale(height: axis.thickness(of: proxy.size), iconSize: iconSize)
-        } action: { newScale in
-            // Follow the layout frame by frame. Animating this as well would leave the
-            // content trailing its tile.
-            var transaction = Transaction(animation: nil)
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { scale = newScale }
+            return Placement(
+                scale: DockMagnification.tileScale(height: axis.thickness(of: proxy.size), iconSize: iconSize),
+                overhang: CGSize(width: pastPixel(origin.x), height: pastPixel(origin.y)))
+        } action: { target in
+            settling.target = target
+            layOut(at: DockMagnification.steppedTileScale(target.scale), overhang: overhang)
+            settle()
         }
-        .padding(edge.facingSide, 6) // keep baseline aligned with apps
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard hasPopout else { return }
-            showingPopout.toggle()
+        // effect: a removed tile must not wait to be laid out again, and only its view knows it's gone.
+        .onDisappear {
+            settling.task?.cancel()
+            settling.task = nil
         }
-        .dockItemPopover(
-            isPresented: $showingPopout, item: item.id, open: { if hasPopout { showingPopout = true } }
-        ) {
-            if let popout = registry.popout(for: instance) {
-                popout.environment(\.widgetUpdateSettings, updater)
-            }
+    }
+
+    private func layOut(at newScale: Double, overhang newOverhang: CGSize) {
+        guard newScale != scale || newOverhang != overhang else { return }
+        // Animating this would leave the content trailing its tile.
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            scale = newScale
+            overhang = newOverhang
         }
-        .widgetTileAccessibility(hasPopout: hasPopout) { showingPopout = true }
-        .contextMenu {
-            Text(registry.displayName(for: instance))
-            Divider()
-            if hasPopout {
-                Button("Open") { showingPopout = true }
-            }
-            Button("Duplicate") {
-                if let index = store.items.firstIndex(where: { $0.id == item.id }) {
-                    store.insert(.widget(instance.typeID, settings: instance.settings), at: index + 1)
-                }
-            }
-            Divider()
-            Button("Remove from Dock", role: .destructive) { store.remove(id: item.id) }
+    }
+
+    /// One task follows the size until it holds still, rather than one per pointer move.
+    private func settle() {
+        guard settling.task == nil else { return }
+        settling.task = Task {
+            var seen: Placement
+            repeat {
+                seen = settling.target
+                try? await Task.sleep(for: Self.settleDelay)
+                guard !Task.isCancelled else { return }
+            } while settling.target != seen
+            settling.task = nil
+            layOut(at: seen.scale, overhang: seen.overhang)
         }
     }
 }
