@@ -53,7 +53,6 @@ extension DockController {
         } else {
             menu.addItem(actionMenuItem("Open") { [weak self] in self?.open(app) })
         }
-        menu.addItem(actionMenuItem("New Window") { AppLauncher.openNewInstance(app) })
         menu.addItem(.separator())
         menu.addItem(actionMenuItem("Show in Finder") { AppLauncher.revealInFinder(app.url) })
         menu.addItem(.separator())

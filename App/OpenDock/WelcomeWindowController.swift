@@ -1,7 +1,6 @@
 import AppKit
 import DockCore
 import SwiftUI
-import SystemServices
 
 /// The welcome window. It opens by itself once, on a fresh install, and again from the menu
 /// bar or Settings. Closing it, however that happens, counts as having seen it.
@@ -46,15 +45,10 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         store.markWelcomeSeen()
     }
 
-    /// Switching to Apple's Dock apps replaces the dock's apps, so it's only offered until
-    /// the welcome window has been closed once, before the user has arranged anything.
     private func makeContent() -> NSView {
-        let welcome = WelcomeView(
-            appleDockApps: store.needsWelcome ? AppleDockApps.read() : [],
-            finish: { [weak self] in self?.close() }
-        )
-        .environment(store)
-        .environment(launchAtLogin)
+        let welcome = WelcomeView(finish: { [weak self] in self?.close() })
+            .environment(store)
+            .environment(launchAtLogin)
 
         let background = NSVisualEffectView()
         background.material = .underWindowBackground

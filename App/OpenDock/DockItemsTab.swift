@@ -78,7 +78,7 @@ struct DockItemsTab: View {
             minimizedWindowsSettings
 
             if let selectedItem {
-                // Widget settings views seed @State from their instance; a fresh identity per
+                // Widget settings views keep unsaved text and searches in @State; a fresh identity per
                 // item keeps one widget's settings from leaking into another of the same type.
                 DockItemInspector(item: selectedItem)
                     .id(selectedItem.id)

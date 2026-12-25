@@ -211,6 +211,7 @@ struct FolderItemView: View {
     @State private var arrivalHop: LaunchBounce?
 
     private static let holdDuration = 0.4
+    private static let arrivalCheckInterval = Duration.seconds(2)
 
     var body: some View {
         DockBaselineStack {
@@ -276,32 +277,30 @@ struct FolderItemView: View {
     // MARK: Arrivals
 
     /// Hops the icon once when something lands in the folder, as Apple's Dock bounces
-    /// Downloads, until the task is cancelled. Only how many entries the folder has is read
-    /// (from the folder's own metadata), never what they are: listing Downloads, Desktop, or
-    /// Documents would ask the user for access to it, and the dock shouldn't do that on its own.
+    /// Downloads, until the task is cancelled.
+    ///
+    /// It checks how many entries the folder has every couple of seconds. A `FolderWatcher`
+    /// would notice sooner, but it has to open the folder, and for Downloads, Desktop, or
+    /// Documents macOS then asks the user for access, blocking the app until they answer.
+    /// The dock shouldn't do that on its own, least of all at first launch.
     private func hopOnArrivals() async {
         guard FolderListing.isBrowsable(folder.url) else { return }
         var arrivals = FolderArrivals()
-        if let count = entryCount { _ = arrivals.update(count: count, at: .now) }
-
-        // Changes during a hop are looked at once, when it ends.
-        let (changes, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-        guard let watcher = FolderWatcher(url: folder.url, onChange: { continuation.yield() }) else { return }
-        defer { watcher.stop() }
-
-        for await _ in changes {
-            guard let count = entryCount, arrivals.update(count: count, at: .now) else { continue }
-            // One hop: a launch bounce whose launch ended as it started.
-            arrivalHop = LaunchBounce(start: .now, launchEnd: .now)
-            try? await Task.sleep(for: .seconds(LaunchBounce.hopDuration))
-            arrivalHop = nil
+        while !Task.isCancelled {
+            if let count = await entryCount(), arrivals.update(count: count, at: .now) {
+                // One hop: a launch bounce whose launch ended as it started.
+                arrivalHop = LaunchBounce(start: .now, launchEnd: .now)
+                try? await Task.sleep(for: .seconds(LaunchBounce.hopDuration))
+                arrivalHop = nil
+            }
+            try? await Task.sleep(for: Self.arrivalCheckInterval, tolerance: .seconds(1))
         }
     }
 
-    /// How many entries the folder has. On APFS and HFS+ a directory's link count is its
-    /// number of entries plus two, and reading it needs no access to the folder's contents.
-    private var entryCount: Int? {
-        (try? FileManager.default.attributesOfItem(atPath: folder.url.path))?[.referenceCount] as? Int
+    /// Off the main actor, since a folder on a network drive can be slow to answer.
+    private func entryCount() async -> Int? {
+        let url = folder.url
+        return await Task.detached(priority: .utility) { FolderArrivals.entryCount(of: url) }.value
     }
 }
 
@@ -370,11 +369,7 @@ struct WidgetItemView: View {
     private var hasPopout: Bool { registry.popout(for: instance) != nil }
 
     private var updater: WidgetSettingsUpdater {
-        WidgetSettingsUpdater(id: item.id) { [store, item] updated in
-            var copy = item
-            copy.kind = .widget(updated)
-            store.updateItem(copy)
-        }
+        WidgetSettingsUpdater(id: item.id, store: store)
     }
 
     var body: some View {

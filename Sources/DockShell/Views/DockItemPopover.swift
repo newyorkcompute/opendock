@@ -24,8 +24,9 @@ private struct DockItemPopover<Popover: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .popover(isPresented: $isPresented, arrowEdge: edge.popoverArrowEdge, content: popover)
-            // effect: SwiftUI closes popovers itself, the keyboard's request comes from the
-            // controller, and the item can go away with its popover still open.
+            // effect: SwiftUI closes popovers itself, the keyboard's request and clicks outside
+            // come from the controller, and the item can go away with its popover still open.
+            .onChange(of: shellState.popoverDismissals) { isPresented = false }
             .onChange(of: isPresented) { _, shown in
                 if shown { shellState.beginInteraction() } else { shellState.endInteraction() }
             }

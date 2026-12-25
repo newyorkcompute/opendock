@@ -127,11 +127,6 @@ public enum AppLauncher {
         return .activated
     }
 
-    /// Opens a new instance even if one is running (⌘-click behaviour).
-    public static func openNewInstance(_ app: AppItem, workspace: any AppWorkspace = SystemAppWorkspace()) {
-        workspace.openApplication(at: app.url, configuration: activatingConfiguration(newInstance: true))
-    }
-
     public static func quit(_ app: AppItem, running: RunningAppsMonitor, force: Bool = false) {
         guard let runningApp = running.runningApplication(bundleIdentifier: app.bundleIdentifier, bundleURL: app.url)
         else { return }
@@ -159,10 +154,9 @@ public enum AppLauncher {
         workspace.open(url, configuration: activatingConfiguration())
     }
 
-    private static func activatingConfiguration(newInstance: Bool = false) -> NSWorkspace.OpenConfiguration {
+    private static func activatingConfiguration() -> NSWorkspace.OpenConfiguration {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
-        configuration.createsNewApplicationInstance = newInstance
         return configuration
     }
 }

@@ -94,7 +94,7 @@ struct ShortcutsTileView: View {
     }
 
     private func run(_ name: String) {
-        updater(settings.recording(name))
+        updater { ShortcutsSettings.record(name, in: &$0) }
         Task { await service.run(name) }
     }
 

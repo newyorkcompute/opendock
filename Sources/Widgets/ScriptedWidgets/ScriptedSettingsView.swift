@@ -10,13 +10,13 @@ import SwiftUI
 /// Errors from the script, and folders that didn't load, are shown here too.
 struct ScriptedSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
     @State private var library = ScriptedWidgetLibrary.shared
     @State private var pendingInstall: ScriptedInstallInspection?
     @State private var confirmRemove = false
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     private var settings: ScriptedWidgetSettings { ScriptedWidgetSettings(instance: instance) }
@@ -81,8 +81,7 @@ struct ScriptedSettingsView: View {
                 pendingInstall = nil
             } confirm: {
                 if let id = library.install(from: inspection.source) {
-                    instance.settings[ScriptedWidgetSettings.package.name] = id
-                    updater(instance)
+                    updater.set(ScriptedWidgetSettings.package.name, to: id)
                 }
                 pendingInstall = nil
             }
@@ -164,36 +163,33 @@ struct ScriptedSettingsView: View {
         let title = LocalizedStringKey(definition.title)
         switch key.type {
         case .bool:
-            Toggle(title, isOn: updater.boolBinding(key, in: $instance))
+            Toggle(title, isOn: updater.boolBinding(key, in: instance))
         case let .choice(choices):
-            Picker(title, selection: updater.stringBinding(key, in: $instance)) {
+            Picker(title, selection: updater.stringBinding(key, in: instance)) {
                 ForEach(choices, id: \.self) { choice in
                     Text(choice).tag(choice)
                 }
             }
         case let .integer(range):
-            Stepper(value: updater.intBinding(key, in: $instance), in: range) {
+            Stepper(value: updater.intBinding(key, in: instance), in: range) {
                 LabeledContent(title) {
                     Text(String(key.intValue(in: instance.settings)))
                         .monospacedDigit()
                 }
             }
         case .number:
-            WidgetTextSetting(title, key: key, instance: $instance, prompt: Text(key.defaultValue))
+            WidgetTextSetting(title, key: key, instance: instance, prompt: Text(key.defaultValue))
         case .text:
-            WidgetTextSetting(title, key: key, instance: $instance)
+            WidgetTextSetting(title, key: key, instance: instance)
         case .timeZone:
-            WidgetTextSetting(title, key: key, instance: $instance, prompt: Text("Europe/Oslo"))
+            WidgetTextSetting(title, key: key, instance: instance, prompt: Text("Europe/Oslo"))
         }
     }
 
     private var packageBinding: Binding<String> {
         Binding(
             get: { settings.packageID ?? "" },
-            set: { newValue in
-                instance.settings[ScriptedWidgetSettings.package.name] = newValue
-                updater(instance)
-            }
+            set: { updater.set(ScriptedWidgetSettings.package.name, to: $0) }
         )
     }
 }
