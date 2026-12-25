@@ -59,12 +59,32 @@ struct WidgetRegistryTests {
     }
 
     @Test func settingOneKeyKeepsTheOthers() {
-        var saved: [WidgetInstance] = []
-        let updater = WidgetSettingsUpdater(id: UUID()) { saved.append($0) }
-        let instance = WidgetInstance(typeID: NoteWidget.typeID, settings: ["text": "a", "color": "red"])
-        updater.set("text", to: "b", in: instance)
-        updater.set("color", to: nil, in: instance)
-        #expect(saved.map(\.settings) == [["text": "b", "color": "red"], ["text": "a"]])
+        var settings = ["text": "a", "color": "red"]
+        let updater = WidgetSettingsUpdater(id: UUID()) { $0(&settings) }
+        updater.set("text", to: "b")
+        #expect(settings == ["text": "b", "color": "red"])
+        updater.set("color", to: nil)
+        #expect(settings == ["text": "b"])
+    }
+
+    /// Settings can stay open on a widget while its popover changes it in the dock.
+    @Test func aSettingsViewDrawnEarlierDoesNotUndoLaterChanges() {
+        let item = DockItem.widget(NoteWidget.typeID, settings: ["text": "a", "color": "red"])
+        let profile = DockProfile(name: "Test", items: [item])
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("opendock-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("dock.json")
+        let store = DockStore(
+            storage: DockStorage(fileURL: file),
+            document: DockDocument(profiles: [profile], activeProfileID: profile.id))
+        let text = WidgetSettingKey("text", type: .text, default: "", summary: "The text.")
+        let drawnEarlier = WidgetSettingsUpdater(id: item.id, store: store)
+            .stringBinding(
+                text, in: WidgetInstance(typeID: NoteWidget.typeID, settings: ["text": "a", "color": "red"]))
+
+        WidgetSettingsUpdater(id: item.id, store: store).set("color", to: "blue")
+        drawnEarlier.wrappedValue = "b"
+        #expect(store.items.first?.widgetInstance?.settings == ["text": "b", "color": "blue"])
     }
 }
 
@@ -139,7 +159,7 @@ struct WidgetPlacementObserverTests {
         let store = makeStore([first, second])
         let observer = observe(store)
         let placement = try #require(NoteWidget.placements.last?.active.last)
-        placement.updater.set("text", to: "c", in: placement.instance)
+        placement.updater.set("text", to: "c")
         await settle()
         #expect(NoteWidget.placements.last?.active.map { $0.instance.settings["text"] } == ["a", "c"])
         #expect(store.items.map(\.id) == [first.id, second.id])

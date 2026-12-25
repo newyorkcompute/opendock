@@ -7,11 +7,11 @@ import SystemServices
 /// Settings for one reminders tile: which list, which reminders, and whether to name the list.
 struct RemindersSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
     @State private var service = RemindersService.shared
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     private var settings: RemindersSettings { RemindersSettings(instance: instance) }
@@ -37,13 +37,13 @@ struct RemindersSettingsView: View {
 
             Picker(
                 "Show",
-                selection: updater.choiceBinding(RemindersSettings.scope, in: $instance, default: ReminderScope.all)
+                selection: updater.choiceBinding(RemindersSettings.scope, in: instance, default: ReminderScope.all)
             ) {
                 Text("All reminders").tag(ReminderScope.all)
                 Text("Due today and overdue").tag(ReminderScope.today)
             }
 
-            Toggle("Show list name", isOn: updater.boolBinding(RemindersSettings.showListName, in: $instance))
+            Toggle("Show list name", isOn: updater.boolBinding(RemindersSettings.showListName, in: instance))
 
             accessStatus
         }
@@ -72,10 +72,7 @@ struct RemindersSettingsView: View {
     private var listBinding: Binding<String> {
         Binding(
             get: { settings.list(in: service.lists)?.id ?? "" },
-            set: { newValue in
-                instance.settings[RemindersSettings.listID.name] = newValue
-                updater(instance)
-            }
+            set: { updater.set(RemindersSettings.listID.name, to: $0) }
         )
     }
 }

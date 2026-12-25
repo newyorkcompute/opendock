@@ -370,7 +370,7 @@ struct HelloTile: View {
   Implement `placementsChanged(_:)` instead: it's called with every instance of the widget in
   the active profile whenever the layout changes, whether or not their tiles are on screen.
 - Save settings through `\.widgetUpdateSettings`, never through your own files. In a
-  settings view, `updater.boolBinding(key, in: $instance)`, `stringBinding`, `intBinding`
+  settings view, `updater.boolBinding(key, in: instance)`, `stringBinding`, `intBinding`
   and `choiceBinding` give you bindings that read through the schema and persist each
   change; `WidgetTextSetting` is a text field that saves on submit rather than on every
   keystroke, and `WidgetCaption` is the footnote under a control.

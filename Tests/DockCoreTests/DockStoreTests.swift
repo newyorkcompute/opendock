@@ -55,6 +55,24 @@ struct DockStoreEditingTests {
         #expect(store.items[1] == changed)
     }
 
+    @Test func widgetSettingsAreEditedAsTheyAreNow() {
+        let countdown = DockItem.widget(BuiltInWidgetID.countdown, settings: ["label": "Launch"])
+        let store = store([countdown, .spacer()])
+        store.updateWidgetSettings(id: countdown.id) { $0["date"] = "2026-12-29T09:00:00Z" }
+        store.updateWidgetSettings(id: countdown.id) { $0["label"] = "Party" }
+        #expect(store.items[0].widgetInstance?.settings == ["label": "Party", "date": "2026-12-29T09:00:00Z"])
+        #expect(store.items.count == 2)
+    }
+
+    @Test func widgetSettingsOfOtherItemsAreLeftAlone() {
+        let spacer = DockItem.spacer()
+        let store = store([spacer])
+        let before = store.document
+        store.updateWidgetSettings(id: spacer.id) { $0["label"] = "x" }
+        store.updateWidgetSettings(id: UUID()) { $0["label"] = "x" }
+        #expect(store.document == before)
+    }
+
     @Test func updatingAnItemThatIsGoneChangesNothing() {
         let store = store([.spacer()])
         let before = store.document

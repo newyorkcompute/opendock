@@ -398,11 +398,7 @@ struct WidgetItemView: View {
     private var hasPopout: Bool { registry.popout(for: instance) != nil }
 
     private var updater: WidgetSettingsUpdater {
-        WidgetSettingsUpdater(id: item.id) { [store, item] updated in
-            var copy = item
-            copy.kind = .widget(updated)
-            store.updateItem(copy)
-        }
+        WidgetSettingsUpdater(id: item.id, store: store)
     }
 
     var body: some View {

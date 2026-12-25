@@ -84,6 +84,6 @@ struct StickyNoteEditor: View {
         let value = StickyNoteText.storageValue(for: text)
         guard value != committed else { return }
         committed = value
-        updater.set(StickyNoteSettings.text.name, to: value, in: instance)
+        updater.set(StickyNoteSettings.text.name, to: value)
     }
 }
