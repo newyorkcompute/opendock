@@ -102,6 +102,8 @@ extension DockController {
     func leftFullScreenSpace() {
         guard hasLeftFullScreenReveal, let hostingView else { return }
         hasLeftFullScreenReveal = false
+        // A popover belongs to the old panel, and would keep the dock from hiding.
+        shellState.popoverDismissals += 1
         let panel = replacePanel(hosting: hostingView)
         applyFrame(animated: false)
         panel.alphaValue = shellState.isVisible ? 1 : 0
