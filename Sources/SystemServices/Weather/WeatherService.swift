@@ -58,8 +58,6 @@ public final class WeatherService {
 
     /// How old a report may get before the next refresh.
     public static let refreshInterval: Duration = .seconds(15 * 60)
-    /// How long to wait after a failed refresh before trying again.
-    public static let retryInterval: Duration = .seconds(60)
 
     /// Current Location Services authorization, kept up to date after every prompt and fix.
     public private(set) var locationAuthorization: WeatherLocationAuthorization
@@ -127,6 +125,9 @@ public final class WeatherFeed {
 
     @ObservationIgnored private unowned let service: WeatherService
     @ObservationIgnored private var lastAttempt: Date?
+    /// Errors in a row from Open-Meteo, which make the next attempt wait longer. Being
+    /// offline or without a location doesn't count.
+    @ObservationIgnored private var failures = 0
     @ObservationIgnored private var inFlight: Task<Void, Never>?
     private let log = Logger(subsystem: "com.newyorkcompute.opendock", category: "Weather")
 
@@ -146,7 +147,7 @@ public final class WeatherFeed {
     public func isDue(at now: Date) -> Bool {
         if error != nil || report == nil {
             guard let lastAttempt else { return true }
-            return now.timeIntervalSince(lastAttempt) >= WeatherService.retryInterval.seconds
+            return now.timeIntervalSince(lastAttempt) >= RetryBackoff.delay(afterFailures: failures).seconds
         }
         guard let report else { return true }
         return now.timeIntervalSince(report.fetchedAt) >= WeatherService.refreshInterval.seconds
@@ -188,7 +189,7 @@ public final class WeatherFeed {
         if error != nil || report == nil {
             guard let lastAttempt else { return floor }
             let elapsed = now.timeIntervalSince(lastAttempt)
-            return max(floor, WeatherService.retryInterval - .seconds(elapsed))
+            return max(floor, RetryBackoff.delay(afterFailures: failures) - .seconds(elapsed))
         }
         guard let report else { return floor }
         let elapsed = now.timeIntervalSince(report.fetchedAt)
@@ -210,12 +211,15 @@ public final class WeatherFeed {
             fresh.place = place
             report = fresh
             error = nil
+            failures = 0
             service.cache.store(fresh, forKey: location.key)
         } catch is CancellationError {
             return
         } catch let failure as WeatherLocationError {
+            failures = 0
             self.error = failure == .denied ? .locationDenied : .locationUnavailable
         } catch let failure as WeatherError {
+            failures = failure == .offline ? 0 : failures + 1
             switch failure {
             case .offline: self.error = .offline
             case .server(_, let reason): self.error = .server(reason)
@@ -225,6 +229,7 @@ public final class WeatherFeed {
                 "Weather refresh failed for \(self.location.key, privacy: .public): \(String(describing: failure), privacy: .public)"
             )
         } catch {
+            failures += 1
             self.error = .server(error.localizedDescription)
             log.error(
                 "Weather refresh failed for \(self.location.key, privacy: .public): \(error.localizedDescription, privacy: .public)"

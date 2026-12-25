@@ -7,7 +7,18 @@ import Observation
 @Observable
 public final class DockShellState {
     /// True while the panel is on screen (not auto-hidden).
-    public internal(set) var isVisible = true
+    public internal(set) var isVisible = true {
+        // Whether the window is covered is only known while the dock is shown; until macOS
+        // says otherwise, a dock that was just shown can be seen.
+        didSet { if isVisible != oldValue { obstructions.remove(.covered) } }
+    }
+
+    /// What keeps the shown dock from being seen, such as a sleeping display.
+    var obstructions: DockObstructions = []
+
+    /// True while the dock is shown and someone could be looking at it. Widgets and badges
+    /// refresh only then.
+    var canBeSeen: Bool { isVisible && obstructions.isEmpty }
 
     /// The icon size that keeps the row on the display, when the user's own is too big for
     /// that; nil until something has had to give. See `DockController.fittedSettings`.

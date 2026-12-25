@@ -504,7 +504,7 @@ struct WeatherFeedTests {
         #expect(feed.error == .locationDenied)
         #expect(feed.report == nil)
         #expect(provider.requests == 0)
-        #expect(feed.nextRefreshDelay(at: clock.now) == WeatherService.retryInterval)
+        #expect(feed.nextRefreshDelay(at: clock.now) == RetryBackoff.initial)
     }
 
     @Test func keepsTheLastReportWhileOffline() async throws {
@@ -564,6 +564,23 @@ struct WeatherFeedTests {
         #expect(provider.requests == 3)
     }
 
+    @Test func waitsLongerAfterEachErrorInARowButNotWhileOffline() async {
+        let provider = FakeWeatherProvider(failure: .server(status: 503, reason: nil))
+        let service = service(provider: provider)
+        let feed = service.feed(for: .place(oslo))
+
+        var delays: [Duration] = []
+        for _ in 0 ..< 7 {
+            await feed.refresh(force: true)
+            delays.append(feed.nextRefreshDelay(at: clock.now))
+        }
+        #expect(delays == [60, 120, 240, 480, 960, 1800, 1800].map { .seconds($0) })
+
+        provider.failure = .offline
+        await feed.refresh(force: true)
+        #expect(feed.nextRefreshDelay(at: clock.now) == RetryBackoff.initial)
+    }
+
     @Test func retriesFailuresSooner() async throws {
         let provider = FakeWeatherProvider(failure: .server(status: 500, reason: nil))
         let service = service(provider: provider)
@@ -571,7 +588,7 @@ struct WeatherFeedTests {
 
         await feed.refresh()
         #expect(feed.error == .server(nil))
-        #expect(feed.nextRefreshDelay(at: clock.now) == WeatherService.retryInterval)
+        #expect(feed.nextRefreshDelay(at: clock.now) == RetryBackoff.initial)
 
         clock.advance(by: 30)
         await feed.refresh()

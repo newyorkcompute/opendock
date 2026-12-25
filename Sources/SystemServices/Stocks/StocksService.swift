@@ -44,8 +44,6 @@ public final class StocksService {
 
     /// A symbol is never fetched more often than this, whatever a tile asks for.
     public static let minimumRefreshInterval: Duration = .seconds(60)
-    /// How long to wait after a failed refresh before trying again.
-    public static let retryInterval: Duration = .seconds(60)
     /// How old a chart other than today's may get before the popover fetches it again.
     public static let chartRefreshInterval: Duration = .seconds(5 * 60)
 
@@ -116,6 +114,9 @@ public final class StockFeed {
 
     @ObservationIgnored private unowned let service: StocksService
     @ObservationIgnored private var lastAttempts: [StockChartRange: Date] = [:]
+    /// Errors in a row from the source, which make the next attempt wait longer. Being
+    /// offline doesn't count.
+    @ObservationIgnored private var failures: [StockChartRange: Int] = [:]
     @ObservationIgnored private var inFlight: [StockChartRange: Task<Void, Never>] = [:]
     private let log = Logger(subsystem: "com.newyorkcompute.opendock", category: "Stocks")
 
@@ -142,23 +143,33 @@ public final class StockFeed {
         charts[range]
     }
 
-    /// True once the quote is older than two refresh intervals, so a tile can say so.
+    /// True once the quote is a refresh interval overdue, so a tile can say so.
     public func isStale(maxAge: Duration, at now: Date) -> Bool {
         guard let quote else { return false }
-        let limit = 2 * max(maxAge, StocksService.minimumRefreshInterval).timeInterval
+        let maxAge = max(maxAge, StocksService.minimumRefreshInterval)
+        let limit = allowedAge(maxAge, fetchedAt: quote.fetchedAt) + maxAge.timeInterval
         return now.timeIntervalSince(quote.fetchedAt) > limit
     }
 
-    /// True when the data for `range` is older than `maxAge`, or a failed attempt is old
-    /// enough to retry.
+    /// `maxAge` for data fetched at `fetchedAt`, or longer if the market was closed then.
+    private func allowedAge(_ maxAge: Duration, fetchedAt: Date) -> TimeInterval {
+        StockRefreshPolicy.maxAge(maxAge.timeInterval, fetchedAt: fetchedAt, session: quote?.regularSession)
+    }
+
+    private func retryDelay(for range: StockChartRange) -> Duration {
+        RetryBackoff.delay(afterFailures: failures[range] ?? 0)
+    }
+
+    /// True when the data for `range` is older than `maxAge` (or than the longer interval for
+    /// a closed market), or a failed attempt is old enough to retry.
     public func isDue(range: StockChartRange = .oneDay, maxAge: Duration, at now: Date) -> Bool {
         let chart = charts[range]
         if error != nil || chart == nil || (range == .oneDay && quote == nil) {
             guard let lastAttempt = lastAttempts[range] else { return true }
-            return now.timeIntervalSince(lastAttempt) >= StocksService.retryInterval.timeInterval
+            return now.timeIntervalSince(lastAttempt) >= retryDelay(for: range).timeInterval
         }
         guard let chart else { return true }
-        return now.timeIntervalSince(chart.fetchedAt) >= maxAge.timeInterval
+        return now.timeIntervalSince(chart.fetchedAt) >= allowedAge(maxAge, fetchedAt: chart.fetchedAt)
     }
 
     /// Fetches `range` if it's due, or `force` is set and the last attempt is at least a
@@ -199,11 +210,11 @@ public final class StockFeed {
         if error != nil || quote == nil || charts[.oneDay] == nil {
             guard let lastAttempt = lastAttempts[.oneDay] else { return floor }
             let elapsed = now.timeIntervalSince(lastAttempt)
-            return max(floor, StocksService.retryInterval - .seconds(elapsed))
+            return max(floor, retryDelay(for: .oneDay) - .seconds(elapsed))
         }
         guard let chart = charts[.oneDay] else { return floor }
         let elapsed = now.timeIntervalSince(chart.fetchedAt)
-        return max(floor, maxAge - .seconds(elapsed))
+        return max(floor, .seconds(allowedAge(maxAge, fetchedAt: chart.fetchedAt)) - .seconds(elapsed))
     }
 
     private func performRefresh(range: StockChartRange) async {
@@ -216,10 +227,12 @@ public final class StockFeed {
             charts[range] = series.chart
             if let fresh = series.quote { quote = fresh }
             error = nil
+            failures[range] = 0
             service.cache.store(series, forKey: Self.cacheKey(symbol: symbol, range: range))
         } catch is CancellationError {
             return
         } catch let failure as StockError {
+            failures[range] = failure == .offline ? 0 : (failures[range] ?? 0) + 1
             switch failure {
             case .offline: error = .offline
             case .unknownSymbol: error = .unknownSymbol
@@ -230,6 +243,7 @@ public final class StockFeed {
                 "Quote refresh failed for \(self.symbol, privacy: .public): \(String(describing: failure), privacy: .public)"
             )
         } catch {
+            failures[range, default: 0] += 1
             self.error = .server(error.localizedDescription)
             log.error(
                 "Quote refresh failed for \(self.symbol, privacy: .public): \(error.localizedDescription, privacy: .public)"

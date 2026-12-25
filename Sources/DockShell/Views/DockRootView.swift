@@ -24,7 +24,7 @@ struct DockRootView: View {
             }
             .environment(\.dockIconSize, controller.fittedSettings.iconSize)
             .environment(\.dockEdge, store.settings.edge)
-            .environment(\.dockIsVisible, shellState.isVisible)
+            .environment(\.dockIsVisible, shellState.canBeSeen)
             .environment(\.widgetsMayRequestAccess, !store.needsWelcome)
             // effect: the settings change in many places (Settings, menus, profile switches, imports),
             // and the panel, which isn't SwiftUI, has to follow all of them.
@@ -69,8 +69,8 @@ struct DockRootView: View {
                 // Like widgets, the Trash doesn't prompt for anything before the welcome window closes.
                 controller.trash.setMayAskFinder(!needsWelcome)
             }
-            .onChange(of: shellState.isVisible, initial: true) { _, visible in
-                controller.badges.isDockVisible = visible
+            .onChange(of: shellState.canBeSeen, initial: true) { _, canBeSeen in
+                controller.badges.isDockVisible = canBeSeen
             }
             // The minimums let the dock's margins hang over a window that's clamped to the
             // display. Without them this frame would grow to the dock's size instead, and

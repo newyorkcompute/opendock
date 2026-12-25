@@ -31,4 +31,26 @@ struct DockShellStateTests {
         state.dropIndex = nil
         #expect(!state.isDragging)
     }
+
+    @Test func aShownDockCanBeSeenUnlessSomethingIsInTheWay() {
+        let state = DockShellState()
+        #expect(state.canBeSeen)
+        state.obstructions.insert(.covered)
+        state.obstructions.insert(.displaysAsleep)
+        #expect(!state.canBeSeen)
+        state.obstructions.remove(.covered)
+        #expect(!state.canBeSeen)
+        state.obstructions.remove(.displaysAsleep)
+        #expect(state.canBeSeen)
+        state.isVisible = false
+        #expect(!state.canBeSeen)
+    }
+
+    @Test func showingTheDockForgetsThatItWasCovered() {
+        let state = DockShellState()
+        state.obstructions = [.covered, .displaysAsleep]
+        state.isVisible = false
+        state.isVisible = true
+        #expect(state.obstructions == [.displaysAsleep])
+    }
 }
