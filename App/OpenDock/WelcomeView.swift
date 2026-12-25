@@ -7,16 +7,12 @@ import SwiftUI
 struct WelcomeView: View {
     static let size = CGSize(width: 500, height: 540)
 
-    /// Apple's Dock apps, offered in place of the starter apps. Empty to not offer them.
-    let appleDockApps: [URL]
     let finish: () -> Void
 
     @Environment(DockStore.self) private var store
     @Environment(LaunchAtLogin.self) private var launchAtLogin
 
     @State private var page = Page.dock
-    /// The apps the dock had before switching to Apple's Dock apps, to switch back to.
-    @State private var replacedApps: [URL]?
 
     private enum Page: Int, CaseIterable {
         case dock
@@ -91,14 +87,14 @@ struct WelcomeView: View {
                 subtitle("All optional. You can change these later in Settings.")
             }
             WelcomeCard {
-                if appleDockApps.count > 1 {
+                if let choice = store.startChoice {
                     WelcomeRow(
                         systemImage: "square.and.arrow.down",
-                        title: "Use the apps from Apple’s Dock",
+                        title: "Start from Apple’s Dock",
                         text:
-                            "OpenDock starts with a few common apps. Use the \(appleDockApps.count) apps in Apple’s Dock instead."
+                            "OpenDock copied \(contents(of: choice.appleDock)) from Apple’s Dock. Turn this off to start with a few common apps instead."
                     ) {
-                        WelcomeToggle("Use the apps from Apple’s Dock", isOn: useAppleDockApps)
+                        WelcomeToggle("Start from Apple’s Dock", isOn: startFromAppleDock)
                     }
                 }
                 WelcomeRow(
@@ -172,6 +168,16 @@ struct WelcomeView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// "12 apps", or "12 apps and 2 other items": those can be folders or files.
+    private func contents(of start: DockStart) -> String {
+        let apps = start.appCount == 1 ? "1 app" : "\(start.appCount) apps"
+        return switch start.folderCount {
+        case 0: apps
+        case 1: "\(apps) and 1 other item"
+        case let count: "\(apps) and \(count) other items"
+        }
+    }
+
     private var launchAtLoginText: String {
         if !launchAtLogin.isAvailable { return "Available when running OpenDock.app." }
         if launchAtLogin.requiresApproval { return "Allow OpenDock in System Settings to finish turning this on." }
@@ -217,18 +223,10 @@ struct WelcomeView: View {
 
     // MARK: - Bindings
 
-    private var useAppleDockApps: Binding<Bool> {
+    private var startFromAppleDock: Binding<Bool> {
         Binding(
-            get: { replacedApps != nil },
-            set: { use in
-                if use, replacedApps == nil {
-                    replacedApps = store.items.compactMap(\.appItem?.url)
-                    store.replaceApps(with: appleDockApps)
-                } else if !use, let previous = replacedApps {
-                    store.replaceApps(with: previous)
-                    replacedApps = nil
-                }
-            }
+            get: { store.startChoice?.usesAppleDock ?? false },
+            set: { store.setStartsFromAppleDock($0) }
         )
     }
 

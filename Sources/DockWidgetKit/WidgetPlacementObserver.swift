@@ -27,11 +27,7 @@ public final class WidgetPlacementObserver {
             Task { @MainActor [weak self] in self?.observe() }
         }
         let byType = WidgetPlacements.byType(in: document, mayRequestAccess: mayRequestAccess) { [store] item in
-            WidgetSettingsUpdater(id: item.id) { [store, item] updated in
-                var copy = item
-                copy.kind = .widget(updated)
-                store.updateItem(copy)
-            }
+            WidgetSettingsUpdater(id: item.id, store: store)
         }
         for widget in registry.widgets {
             let placements = byType[widget.typeID] ?? WidgetPlacements(mayRequestAccess: mayRequestAccess)

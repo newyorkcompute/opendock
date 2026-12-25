@@ -1,6 +1,8 @@
-.PHONY: build run test coverage widget-docs format lint lint-scripts release release-native install notarize dist xcodeproj xcode clean
+.PHONY: build run test test-linux coverage widget-docs format lint lint-scripts release release-native install notarize dist xcodeproj xcode clean
 
 SWIFT_SOURCES = Sources App Tests scripts Package.swift
+# Without a Swift toolchain (Linux), format and lint run in Docker.
+SWIFT_FORMAT = $(if $(shell command -v swift),swift,scripts/docker-swift.sh) format
 
 build:        ## Debug build + .app bundle
 	scripts/build-app.sh --debug
@@ -11,6 +13,9 @@ run:          ## Build and launch
 test:         ## Run unit tests
 	swift test
 
+test-linux:   ## Run the tests that don't need a Mac, in Docker
+	scripts/docker-swift.sh --portable-tests
+
 coverage:     ## Run unit tests and print line coverage per module
 	swift test --enable-code-coverage
 	scripts/coverage.py "$$(swift test --show-codecov-path)"
@@ -19,10 +24,10 @@ widget-docs:  ## Regenerate the settings tables in docs/widgets.md from the widg
 	OPENDOCK_UPDATE_WIDGET_DOCS=1 swift test --filter WidgetDocsTests
 
 format:       ## Format Swift sources in place (swift-format, per .swift-format)
-	swift format --in-place --recursive --parallel $(SWIFT_SOURCES)
+	$(SWIFT_FORMAT) --in-place --recursive --parallel $(SWIFT_SOURCES)
 
 lint:         ## Fail on formatting or lint warnings, as CI does
-	swift format lint --strict --recursive --parallel $(SWIFT_SOURCES)
+	$(SWIFT_FORMAT) lint --strict --recursive --parallel $(SWIFT_SOURCES)
 
 lint-scripts: ## Check shell scripts and workflows (needs shellcheck and actionlint)
 	shellcheck $$(git ls-files '*.sh')
@@ -50,4 +55,4 @@ xcode:        ## Generate the Xcode project and open it
 	scripts/xcodeproj.sh --open
 
 clean:
-	rm -rf .build build App/OpenDock.xcodeproj
+	rm -rf .build .build-linux build App/OpenDock.xcodeproj

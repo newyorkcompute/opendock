@@ -89,11 +89,7 @@ struct DockItemInspector: View {
     // MARK: - Bindings
 
     private var updater: WidgetSettingsUpdater {
-        WidgetSettingsUpdater(id: item.id) { [store, item] updated in
-            var copy = item
-            copy.kind = .widget(updated)
-            store.updateItem(copy)
-        }
+        WidgetSettingsUpdater(id: item.id, store: store)
     }
 
     private func folderNameBinding(_ folder: FolderItem) -> Binding<String> {

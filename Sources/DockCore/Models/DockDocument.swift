@@ -216,40 +216,19 @@ public extension DockDocument {
 // MARK: - Defaults
 
 public extension DockDocument {
-    /// What a fresh install gets: a handful of common apps, the three built-in widgets,
-    /// then Downloads and the Trash, with dividers between the groups, so the dock is
-    /// useful before the user touches anything. Only used when there's no `dock.json`;
+    /// What a fresh install gets: `start` (the starter apps, or what's in Apple's Dock) around
+    /// the three built-in widgets, then the Trash, with dividers between the groups, so the
+    /// dock is useful before the user touches anything. Only used when there's no `dock.json`;
     /// existing layouts are never rewritten to match (Settings > Dock Items can add the
     /// Trash to one).
-    static func firstRun(fileManager: FileManager = .default) -> DockDocument {
-        var items: [DockItem] = []
-
-        let candidateApps = [
-            "/System/Library/CoreServices/Finder.app",
-            "/Applications/Safari.app",
-            "/System/Applications/Mail.app",
-            "/System/Applications/Messages.app",
-            "/System/Applications/Calendar.app",
-            "/System/Applications/Notes.app",
-            "/System/Applications/Music.app",
-            "/System/Applications/System Settings.app",
+    static func firstRun(start: DockStart = .starter()) -> DockDocument {
+        let widgets: [DockItem] = [
+            .divider(),
+            .widget(BuiltInWidgetID.calendar),
+            .widget(BuiltInWidgetID.clock),
+            .widget(BuiltInWidgetID.battery),
         ]
-        for path in candidateApps where fileManager.fileExists(atPath: path) {
-            items.append(.app(at: URL(fileURLWithPath: path)))
-        }
-
-        items.append(.divider())
-        items.append(.widget(BuiltInWidgetID.calendar))
-        items.append(.widget(BuiltInWidgetID.clock))
-        items.append(.widget(BuiltInWidgetID.battery))
-
-        if let downloads = fileManager.urls(for: .downloadsDirectory, in: .userDomainMask).first {
-            items.append(.divider())
-            items.append(.folder(at: downloads))
-        }
-        items.append(.trash())
-
-        let profile = DockProfile(name: "Default", items: items)
+        let profile = DockProfile(name: "Default", items: start.leading + widgets + start.trailing + [.trash()])
         return DockDocument(profiles: [profile], activeProfileID: profile.id)
     }
 }
