@@ -74,6 +74,7 @@ struct ScriptedSettingsView: View {
                 errorLog
             }
         }
+        // effect: reads the Widgets folder the first time something needs it.
         .task { library.loadIfNeeded() }
         .sheet(item: $pendingInstall) { inspection in
             InstallConfirmation(inspection: inspection) {

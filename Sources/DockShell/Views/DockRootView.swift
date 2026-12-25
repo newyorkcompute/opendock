@@ -26,6 +26,8 @@ struct DockRootView: View {
             .environment(\.dockEdge, store.settings.edge)
             .environment(\.dockIsVisible, shellState.canBeSeen)
             .environment(\.widgetsMayRequestAccess, !store.needsWelcome)
+            // effect: the settings change in many places (Settings, menus, profile switches, imports),
+            // and the panel, which isn't SwiftUI, has to follow all of them.
             .onChange(of: store.settings.autoHide) { _, enabled in
                 controller.autoHideSettingChanged(enabled)
             }
@@ -189,6 +191,7 @@ struct DockSurfaceView: View {
             value: extras.map { DockRowItemID.running($0.id) } + recents.map { DockRowItemID.recent($0.id) }
                 + minimized.map { DockRowItemID.minimized($0.id) } + (showsTrash ? [DockRowItemID.trash] : [])
         )
+        // effect: the row also changes on its own, as apps launch and quit and windows are minimized.
         .onChange(of: rowIDs) {
             controller.keyboardRowChanged()
         }

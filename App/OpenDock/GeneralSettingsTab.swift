@@ -26,14 +26,9 @@ struct GeneralSettingsTab: View {
             backupSection
         }
         .formStyle(.grouped)
-        .task {
+        .refreshesOnActivation {
             launchAtLogin.refresh()
             accessibility.refresh()
-            // Coming back from System Settings, where either may have just been allowed.
-            for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
-                launchAtLogin.refresh()
-                accessibility.refresh()
-            }
         }
         .alert("Reset OpenDock to its defaults?", isPresented: $confirmingReset) {
             Button("Reset", role: .destructive) { store.resetToFirstRun() }

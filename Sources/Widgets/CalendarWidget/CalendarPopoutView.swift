@@ -30,6 +30,7 @@ struct CalendarPopoutView: View {
         }
         .padding(16)
         .frame(width: 320, alignment: .leading)
+        // effect: what's on screen should be current, not from the last refresh.
         .onAppear { service.refresh(force: true) }
     }
 

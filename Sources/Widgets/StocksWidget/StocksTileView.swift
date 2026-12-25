@@ -34,6 +34,7 @@ struct StocksTileView: View {
         let symbols = settings.symbols
         let refreshed = Self.refreshedSymbols(symbols, style: settings.style)
         labeledTile(symbols)
+            // effect: quotes are fetched only while the tile is on screen.
             .task(id: RefreshKey(symbols: refreshed, interval: settings.refreshInterval, isVisible: isVisible)) {
                 // Polling stops with the dock hidden; the loop picks up where it left off on reveal.
                 guard isVisible, !refreshed.isEmpty else { return }

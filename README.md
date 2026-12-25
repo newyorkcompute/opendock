@@ -359,8 +359,8 @@ struct HelloTile: View {
   from `\.dockIconSize` too: it includes the tile's magnification, so the tile is laid
   out again, with sharp text, as it grows under the pointer. For a circular gauge, use
   `WidgetRing` rather than drawing your own.
-- Pause polling when `\.dockIsVisible` is false: the dock is hidden, behind a full-screen
-  app, or on a sleeping display. For a tile that redraws on a schedule, wrap it in
+- Poll in `.whileDockIsVisible { … }`, which stops while nobody can see the dock: it's hidden, behind a
+  full-screen app, or on a sleeping display. For a tile that redraws on a schedule, wrap it in
   `WidgetTicking(interval:) { now in … }`, which already slows to an hourly catch-up then.
 - If the widget needs a permission, ask for it on its own only while
   `\.widgetsMayRequestAccess` is true. It's false while the welcome window is open on a

@@ -28,6 +28,7 @@ struct DisplayPicker: View {
                     .tag(Choice.specific(missing.id))
             }
         }
+        // effect: displays come and go on their own, and AppKit reports it with a notification.
         .task {
             refresh()
             for await _ in NotificationCenter.default.notifications(

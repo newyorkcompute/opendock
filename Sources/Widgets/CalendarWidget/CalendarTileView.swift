@@ -9,7 +9,6 @@ struct CalendarTileView: View {
 
     @Environment(\.dockIconSize) private var iconSize
     @Environment(\.dockEdge) private var edge
-    @Environment(\.dockIsVisible) private var isVisible
     @Environment(\.widgetsMayRequestAccess) private var mayRequestAccess
     @State private var service = CalendarService.shared
 
@@ -29,12 +28,11 @@ struct CalendarTileView: View {
             }
             .widgetAccessibility(reading(at: now))
         }
+        // effect: the permission prompt waits for the welcome window to close.
         .task(id: mayRequestAccess) {
             if mayRequestAccess { await service.requestAccessIfNeeded() }
         }
-        .task(id: isVisible) {
-            if isVisible { await service.autoRefresh() }
-        }
+        .whileDockIsVisible { await service.autoRefresh() }
     }
 
     // MARK: Summary (beside the date on the bottom edge, under it on a side edge)

@@ -40,6 +40,7 @@ struct WeatherTileView: View {
                     alignment: Alignment(horizontal: textAlignment, vertical: .center))
             }
         }
+        // effect: the weather is fetched only while the tile is on screen.
         .task(id: RefreshKey(location: settings.location, isVisible: isVisible, mayPrompt: mayRequestAccess)) {
             // Polling stops with the dock hidden; the loop picks up where it left off on reveal.
             guard isVisible else { return }

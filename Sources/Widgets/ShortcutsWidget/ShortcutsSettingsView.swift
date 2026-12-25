@@ -66,19 +66,12 @@ struct ShortcutsSettingsView: View {
             LabeledContent("Icon") {
                 VStack(alignment: .leading, spacing: 8) {
                     symbolGrid
-                    TextField("Other SF Symbol", text: $customSymbol, prompt: Text("Any SF Symbol name"))
+                    TextField("Other SF Symbol", text: customSymbolBinding, prompt: Text("Any SF Symbol name"))
                         .textFieldStyle(.roundedBorder)
-                        .onChange(of: customSymbol) { _, newValue in
-                            // Applied as soon as it names a symbol this Mac has; clearing the
-                            // field leaves the icon alone, since the grid is there to pick one.
-                            let trimmed = newValue.trimmingCharacters(in: .whitespaces)
-                            if !trimmed.isEmpty, ShortcutSymbolResolver.symbol(for: trimmed) == trimmed {
-                                setSymbol(trimmed)
-                            }
-                        }
                 }
             }
         }
+        // effect: shortcuts are added and removed in another app, so the list is read again.
         .task { await service.refresh() }
     }
 
@@ -127,6 +120,21 @@ struct ShortcutsSettingsView: View {
         Binding(
             get: { settings.shortcutName ?? "" },
             set: { updater.set(ShortcutsSettings.shortcut.name, to: $0) }
+        )
+    }
+
+    /// Applied as soon as it names a symbol this Mac has; clearing the field leaves the icon
+    /// alone, since the grid is there to pick one.
+    private var customSymbolBinding: Binding<String> {
+        Binding(
+            get: { customSymbol },
+            set: { newValue in
+                customSymbol = newValue
+                let trimmed = newValue.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty, ShortcutSymbolResolver.symbol(for: trimmed) == trimmed {
+                    setSymbol(trimmed)
+                }
+            }
         )
     }
 

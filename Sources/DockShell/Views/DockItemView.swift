@@ -204,9 +204,7 @@ struct FolderItemView: View {
     let controller: DockController
 
     @Environment(DockStore.self) private var store
-    @Environment(DockShellState.self) private var shellState
     @Environment(\.dockIconSize) private var iconSize
-    @Environment(\.dockEdge) private var edge
 
     @State private var showingContents = false
     /// The icon's hop when items land in the folder.
@@ -237,20 +235,8 @@ struct FolderItemView: View {
                     }
                 }
         )
-        .popover(isPresented: $showingContents, arrowEdge: edge.popoverArrowEdge) {
+        .dockItemPopover(isPresented: $showingContents, item: item.id, open: browse) {
             FolderBrowserView(folder: folder, sortOrderChanged: setSortOrder) { showingContents = false }
-        }
-        .onChange(of: shellState.popoverDismissals) { showingContents = false }
-        .onChange(of: showingContents) { _, shown in
-            if shown { shellState.beginInteraction() } else { shellState.endInteraction() }
-        }
-        .onChange(of: shellState.popoverRequest) { _, request in
-            // Space, while the keyboard controls the dock.
-            if request?.item == item.id { browse() }
-        }
-        .onDisappear {
-            // Switching profiles can take the folder away with its popover still open.
-            if showingContents { shellState.endInteraction() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(folder.displayName)
@@ -415,22 +401,12 @@ struct WidgetItemView: View {
             guard hasPopout else { return }
             showingPopout.toggle()
         }
-        .popover(isPresented: $showingPopout, arrowEdge: edge.popoverArrowEdge) {
+        .dockItemPopover(
+            isPresented: $showingPopout, item: item.id, open: { if hasPopout { showingPopout = true } }
+        ) {
             if let popout = registry.popout(for: instance) {
                 popout.environment(\.widgetUpdateSettings, updater)
             }
-        }
-        .onChange(of: shellState.popoverDismissals) { showingPopout = false }
-        .onChange(of: showingPopout) { _, shown in
-            if shown { shellState.beginInteraction() } else { shellState.endInteraction() }
-        }
-        .onChange(of: shellState.popoverRequest) { _, request in
-            // Space, while the keyboard controls the dock.
-            if request?.item == item.id, hasPopout { showingPopout = true }
-        }
-        .onDisappear {
-            // Switching profiles can take the tile away with its popover still open.
-            if showingPopout { shellState.endInteraction() }
         }
         .widgetTileAccessibility(hasPopout: hasPopout) { showingPopout = true }
         .contextMenu {
