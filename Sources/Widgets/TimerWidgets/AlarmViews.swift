@@ -24,7 +24,11 @@ struct AlarmTileView: View {
                 WidgetStack(spacing: iconSize * (edge.isVertical ? 0.06 : 0.14)) {
                     bell(ringing: ringing, enabled: settings.isEnabled)
                     VStack(alignment: edge.isVertical ? .center : .leading, spacing: 0) {
-                        WidgetPrimaryText(TimerStyle.timeOfDay(settings.time, on: now))
+                        if let date = settings.time.date(on: now, calendar: .current) {
+                            WidgetTimeText(WidgetTimeOfDay(date, locale: .current, timeZone: .current))
+                        } else {
+                            WidgetPrimaryText(settings.time.storageValue)
+                        }
                         WidgetSecondaryText(AlarmText.caption(settings, ringing: ringing, next: next, now: now))
                     }
                     if ringing {

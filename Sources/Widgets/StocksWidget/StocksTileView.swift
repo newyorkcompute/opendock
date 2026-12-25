@@ -129,7 +129,7 @@ struct StocksTileView: View {
         if edge.isVertical {
             VStack(spacing: 0) {
                 WidgetSecondaryText(symbol)
-                WidgetPrimaryText(priceText(for: feed))
+                WidgetNumberText(priceText(for: feed), shorter: shorterPrices(for: feed))
                 changeLabel(for: feed, size: WidgetMetrics.secondaryFontSize(for: iconSize))
                 if settings.showsChart {
                     StockChartView(chart: chart, session: feed.quote?.regularSession)
@@ -212,6 +212,13 @@ struct StocksTileView: View {
     private func priceText(for feed: StockFeed) -> String {
         guard let quote = feed.quote else { return "—" }
         return StockFormatting.price(quote.price, currency: quote.currency, fractionDigits: quote.fractionDigits)
+    }
+
+    /// What a side edge writes when the price is too long for it: without the currency, then
+    /// without the cents. The tooltip and the popover have the whole price.
+    private func shorterPrices(for feed: StockFeed) -> [String] {
+        guard let quote = feed.quote else { return [] }
+        return StockFormatting.shorterPrices(quote.price, fractionDigits: quote.fractionDigits)
     }
 
     /// The day's move, or what's wrong when there's nothing (fresh) to show.

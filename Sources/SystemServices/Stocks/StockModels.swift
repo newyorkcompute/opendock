@@ -248,6 +248,14 @@ public enum StockFormatting {
         return currency.isEmpty ? number : "\(number) \(currency)"
     }
 
+    /// Shorter ways to write a price, for a narrow tile: "49,764.20", then "49,764". The cents
+    /// stay under 100, where they matter more.
+    public static func shorterPrices(_ value: Double, fractionDigits: Int = 2, locale: Locale = .current) -> [String] {
+        let number = price(value, currency: "", fractionDigits: fractionDigits, locale: locale)
+        guard abs(value) >= 100, fractionDigits > 0 else { return [number] }
+        return [number, price(value, currency: "", fractionDigits: 0, locale: locale)]
+    }
+
     /// "+1.23", "-0.45", "0.00": the move in the currency, always signed unless zero.
     public static func change(_ value: Double, fractionDigits: Int = 2, locale: Locale = .current) -> String {
         let digits = max(0, min(fractionDigits, 4))

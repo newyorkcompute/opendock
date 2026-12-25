@@ -82,6 +82,12 @@ struct StockSymbolsTests {
 
 @Suite("Stock formatting")
 struct StockFormattingTests {
+    @Test func shorterPricesDropTheCurrencyThenTheCents() {
+        #expect(StockFormatting.shorterPrices(49764.2, locale: enUS) == ["49,764.20", "49,764"])
+        #expect(StockFormatting.shorterPrices(12.5, locale: enUS) == ["12.50"])
+        #expect(StockFormatting.shorterPrices(38000, fractionDigits: 0, locale: enUS) == ["38,000"])
+    }
+
     @Test func pricesUseTheCurrencySymbol() {
         #expect(StockFormatting.price(229.04, currency: "USD", locale: enUS) == "$229.04")
         #expect(StockFormatting.price(12.5, currency: "EUR", locale: enUS) == "€12.50")
