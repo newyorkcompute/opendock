@@ -142,8 +142,8 @@ runs sign but skip notarization.
 
 ## Automatic updates (Sparkle)
 
-The app embeds [Sparkle](https://sparkle-project.org) 2.10.0. **Check for Updates…** is in
-the menu bar menu, and Settings > General has the current version and an automatic-check
+The app embeds [Sparkle](https://sparkle-project.org) 2, at the version in `Package.swift`.
+**Check for Updates…** is in the menu bar menu, and Settings > General has the current version and an automatic-check
 toggle (about once a day). The app is menu-bar-only: while Sparkle's update window is on
 screen it briefly uses a normal activation policy so that window can appear, then goes back
 to having no Dock icon.
@@ -161,11 +161,11 @@ framework still ships with `Autoupdate`, `Updater.app`, and those XPC services i
 ### Generate the key pair once
 
 `scripts/make-release-keys.sh` (above) already makes this key. To make it with Sparkle's own
-tools instead, on a Mac, from Sparkle 2.10.0's tools (the same zip Swift Package Manager downloads):
+tools instead, on a Mac (the same zip Swift Package Manager downloads):
 
 ```sh
 curl -fsSL -o Sparkle.zip \
-    https://github.com/sparkle-project/Sparkle/releases/download/2.10.0/Sparkle-for-Swift-Package-Manager.zip
+    "https://github.com/sparkle-project/Sparkle/releases/download/$(scripts/sparkle-version.sh)/Sparkle-for-Swift-Package-Manager.zip"
 unzip Sparkle.zip
 bin/generate_keys
 ```

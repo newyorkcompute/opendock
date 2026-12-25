@@ -4,11 +4,16 @@ import PackageDescription
 
 /// Swift settings shared by every target.
 let baseSettings: [SwiftSetting] = [
-    .enableUpcomingFeature("ExistentialAny")
+    .enableUpcomingFeature("ExistentialAny"),
+    // "Approachable concurrency", as in new Xcode projects: a nonisolated async function runs on
+    // its caller's actor unless it's marked `@concurrent`, and a main-actor type's conformances
+    // are main-actor too.
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
 ]
 
-/// UI-facing targets run on the main actor by default ("approachable concurrency").
-/// Anything that needs to leave the main actor opts out explicitly with `nonisolated`.
+/// UI-facing targets run on the main actor by default. Anything that needs to leave
+/// the main actor opts out explicitly with `nonisolated`.
 let uiSettings: [SwiftSetting] =
     baseSettings + [
         .defaultIsolation(MainActor.self)

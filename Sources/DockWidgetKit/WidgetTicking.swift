@@ -36,7 +36,7 @@ public struct WidgetTicking<Content: View>: View {
     public var body: some View {
         let period = WidgetTickSchedule.period(interval: interval, active: active, visible: isVisible)
         TimelineView(.periodic(from: WidgetTickSchedule.start(for: period), by: period)) { context in
-            content(context.date)
+            content(WidgetTickSchedule.date(forTick: context.date, period: period))
         }
     }
 }
@@ -49,6 +49,13 @@ public enum WidgetTickSchedule {
     /// The interval to tick at: `interval` while active and visible, otherwise the idle one.
     public static func period(interval: TimeInterval, active: Bool, visible: Bool) -> TimeInterval {
         active && visible ? interval : idleInterval
+    }
+
+    /// The date to show for a tick. An idle tick can be most of an hour old, and the content is
+    /// redrawn when ticking stops, so without this a clock would jump back to the last hour
+    /// just as the dock leaves the screen.
+    public static func date(forTick tick: Date, period: TimeInterval, now: Date = .now) -> Date {
+        period < idleInterval ? tick : max(tick, now)
     }
 
     /// The most recent whole multiple of `period` at or before `now`. Using it as a periodic

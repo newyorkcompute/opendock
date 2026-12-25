@@ -7,3 +7,8 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+  # Sparkle, in Package.swift and Package.resolved.
+  - package-ecosystem: swift
+    directory: /
+    schedule:
+      interval: weekly

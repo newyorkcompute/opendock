@@ -1,0 +1,55 @@
+name: Xcode 27
+
+# Builds and tests on the newest major Xcode, which many contributors already use. ci.yml and
+# releases stay on Xcode 26. Weekly rather than on every pull request, because macOS runners
+# are scarce; warnings are printed, not fatal.
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  pull_request:
+    paths: [.github/workflows/xcode-27.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: xcode-27-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & test (Xcode 27)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Select Xcode
+        run: ./.github/scripts/select-xcode.sh
+
+      - name: swift format lint
+        run: make lint
+
+      - name: swift build
+        run: swift build --build-tests
+
+      - name: swift test
+        run: swift test --skip-build
+
+      # The optimizer has crashed on code that debug builds accept.
+      - name: Optimized build
+        run: swift build -c release --product OpenDock
+
+      # Nothing else checks the project contributors generate with `make xcodeproj`.
+      - name: Build the generated Xcode project
+        run: |
+          brew install --quiet xcodegen
+          make xcodeproj
+          xcodebuild -project App/OpenDock.xcodeproj -scheme "OpenDock App" -configuration Debug \
+            -derivedDataPath build/xcode -quiet build CODE_SIGNING_ALLOWED=NO
+          FRAMEWORKS=build/xcode/Build/Products/Debug/OpenDock.app/Contents/Frameworks
+          ls "$FRAMEWORKS"
+          test -d "$FRAMEWORKS/Sparkle.framework/Versions/B/Updater.app"
+          test -f "$FRAMEWORKS/libOpenDockNowPlayingHelper.dylib"

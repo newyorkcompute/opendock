@@ -31,15 +31,18 @@ struct FolderArrivalsTests {
         #expect(hops([(0, 0), (1, 5), (2, 5 + quiet / 2), (3, 5 + quiet + 0.1)]) == [false, true, false, true])
     }
 
-    @Test func entryCountGoesUpWithEachEntry() throws {
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("opendock-tests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let empty = try #require(FolderArrivals.entryCount(of: folder))
+    // Linux file systems only count subfolders this way.
+    #if os(macOS)
+        @Test func entryCountGoesUpWithEachEntry() throws {
+            let folder = FileManager.default.temporaryDirectory
+                .appendingPathComponent("opendock-tests-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let empty = try #require(FolderArrivals.entryCount(of: folder))
 
-        try Data().write(to: folder.appendingPathComponent("file.txt"))
-        #expect(FolderArrivals.entryCount(of: folder) == empty + 1)
-        #expect(FolderArrivals.entryCount(of: folder.appendingPathComponent("missing")) == nil)
-    }
+            try Data().write(to: folder.appendingPathComponent("file.txt"))
+            #expect(FolderArrivals.entryCount(of: folder) == empty + 1)
+            #expect(FolderArrivals.entryCount(of: folder.appendingPathComponent("missing")) == nil)
+        }
+    #endif
 }

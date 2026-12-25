@@ -105,6 +105,7 @@ public struct YahooFinanceClient: StockQuoteProvider {
         return request
     }
 
+    @concurrent
     public func series(for symbol: String, range: StockChartRange) async throws -> StockSeries {
         let response: YahooChartResponse = try await fetch(Self.chartURL(symbol: symbol, range: range))
         guard let result = response.chart.result?.first else {
@@ -116,6 +117,7 @@ public struct YahooFinanceClient: StockQuoteProvider {
         return series
     }
 
+    @concurrent
     public func search(_ query: String) async throws -> [StockSearchResult] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
