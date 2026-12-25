@@ -246,6 +246,7 @@ struct FolderItemView: View {
         .popover(isPresented: $showingContents, arrowEdge: edge.popoverArrowEdge) {
             FolderBrowserView(folder: folder, sortOrderChanged: setSortOrder) { showingContents = false }
         }
+        .onChange(of: shellState.popoverDismissals) { showingContents = false }
         .onChange(of: showingContents) { _, shown in
             if shown { shellState.beginInteraction() } else { shellState.endInteraction() }
         }
@@ -439,6 +440,7 @@ struct WidgetItemView: View {
                 popout.environment(\.widgetUpdateSettings, updater)
             }
         }
+        .onChange(of: shellState.popoverDismissals) { showingPopout = false }
         .onChange(of: showingPopout) { _, shown in
             if shown { shellState.beginInteraction() } else { shellState.endInteraction() }
         }
