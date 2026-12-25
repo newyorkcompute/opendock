@@ -326,11 +326,7 @@ struct FolderItemView: View {
         }
     }
 
-    /// How many entries the folder has. On APFS and HFS+ a directory's link count is its
-    /// number of entries plus two, and reading it needs no access to the folder's contents.
-    private var entryCount: Int? {
-        (try? FileManager.default.attributesOfItem(atPath: folder.url.path))?[.referenceCount] as? Int
-    }
+    private var entryCount: Int? { FolderArrivals.entryCount(of: folder.url) }
 }
 
 // MARK: - Spacer
