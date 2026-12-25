@@ -129,7 +129,9 @@ final class DockGeometry {
     /// The edge the layout was for, which says which way the row runs.
     var edge: DockSettings.Edge = .bottom
     var hitZone: CGRect = .zero
-    var hoverTargets: [(id: DockRowItemID, frame: CGRect)] = []
+    /// The stretch of the row each hoverable item's slot takes up. A slot includes its share of
+    /// the spacing, which grows with the item, so neighbors meet at any magnification.
+    var hoverTargets: [(id: DockRowItemID, span: Range<CGFloat>)] = []
     /// Every item with an ID (spacers included) except the one being dragged and the hidden ones.
     var itemFrames: [(id: DockRowItemID, frame: CGRect)] = []
     /// Items that have no length along the row (a widget tile with nothing to show). They
@@ -151,7 +153,8 @@ final class DockGeometry {
 
     /// The hoverable item whose slot `point` is in along the row, wherever it is across it.
     func item(at point: CGPoint) -> DockRowItemID? {
-        hoverTargets.first { spans($0.frame, point) }?.id
+        let position = along(point)
+        return hoverTargets.first { $0.span.contains(position) }?.id
     }
 
     /// The item (spacers included) whose slot `point` is in along the row, if any.
@@ -437,8 +440,12 @@ nonisolated struct DockMagnifyingLayout: Layout {
         }
 
         let local = CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY)
-        let targets = zip(row.hoverIDs, frames).compactMap { id, frame in
-            id.map { (id: $0, frame: frame.applying(local)) }
+        let slotsStart = rowStart - space.span.lowerBound
+        let targets = row.hoverIDs.indices.compactMap { k in
+            row.hoverIDs[k].map { id in
+                let start = CGFloat(slotsStart + magnified.origins[k])
+                return (id: id, span: start ..< (start + CGFloat(magnified.widths[k])))
+            }
         }
         // Hidden items have no frame to hit (with the gaps counted, a zero-length frame
         // would still catch clicks and drags meant for its neighbors).
