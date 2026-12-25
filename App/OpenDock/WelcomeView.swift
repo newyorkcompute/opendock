@@ -146,7 +146,7 @@ struct WelcomeView: View {
             }
             Text("You can open this guide again from the OpenDock menu in the menu bar.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.welcomeDetail)
                 .multilineTextAlignment(.center)
         }
     }
@@ -158,7 +158,7 @@ struct WelcomeView: View {
 
     private func subtitle(_ text: String) -> some View {
         Text(text)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.welcomeDetail)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -242,6 +242,12 @@ struct WelcomeView: View {
 
 // MARK: - Building blocks
 
+private extension Color {
+    /// For the text under a title. `.secondary` is too faint on the window's gray and on the
+    /// glass cards, in light and dark mode; this keeps a contrast of at least 4.5 to 1.
+    static let welcomeDetail = Color.primary.opacity(0.9)
+}
+
 /// A rounded group of rows: Liquid Glass on macOS 26, frosted before.
 private struct WelcomeCard<Content: View>: View {
     @ViewBuilder var content: Content
@@ -280,7 +286,7 @@ private struct WelcomeRow<Accessory: View>: View {
                     .font(.headline)
                 Text(text)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.welcomeDetail)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
