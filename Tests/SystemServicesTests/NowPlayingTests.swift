@@ -157,13 +157,20 @@ struct NowPlayingMonitorTests {
 /// Answers status scripts with canned lines, keyed by the bundle ID the script targets.
 @MainActor
 private final class FakeRunner: AppleScriptRunner {
+    /// In a canned line, the position of a song that has been playing since this runner was
+    /// made, from 20 seconds in. A fixed position would look like seeking back when a slow
+    /// test machine takes over a second between two reads.
+    static let advancingPosition = "POSITION"
+
+    private let started = ContinuousClock.now
     var outputs: [String: String] = [:]
     var scripts: [String] = []
 
     func run(_ script: String) async -> String? {
         scripts.append(script)
         for (bundleID, output) in outputs where script.contains("\"\(bundleID)\"") {
-            return output
+            let milliseconds = 20_000 + (ContinuousClock.now - started) / .milliseconds(1)
+            return output.replacingOccurrences(of: Self.advancingPosition, with: String(Int(milliseconds)))
         }
         return nil
     }
@@ -175,7 +182,8 @@ struct ScriptedPlayersProviderTests {
     private let sep = String(ScriptedPlayer.fieldSeparator)
 
     private func statusLine(_ state: String, _ title: String, artwork: String) -> String {
-        [state, title, "Band", "Album", "200000", "20000", artwork].joined(separator: sep)
+        let position = state == "playing" ? FakeRunner.advancingPosition : "20000"
+        return [state, title, "Band", "Album", "200000", position, artwork].joined(separator: sep)
     }
 
     @Test func picksThePlayingPlayerAndFetchesItsArtwork() async {
@@ -199,7 +207,7 @@ struct ScriptedPlayersProviderTests {
         #expect(events.first??.title == "Spotify song")
         #expect(events.first??.isPlaying == true)
         #expect(events.first??.duration == 200)
-        #expect(events.first??.elapsed == 20)
+        #expect((events.first??.elapsed ?? 0) >= 20)
         #expect(events.first??.artwork == NowPlayingArtwork(data: Data([1, 2, 3]), mimeType: nil))
         #expect(fetched.urls.map(\.absoluteString) == ["https://example.com/art.jpg"])
         #expect(provider.targetPlayer() == .spotify)
