@@ -42,6 +42,7 @@ struct DockRootView: View {
                 controller.iconSizeSettingChanged(from: old)
             }
             .onChange(of: shellState.interactionDepth) { old, new in
+                controller.watchOutsideClicks(new > 0)
                 if old > 0, new == 0 { controller.interactionEnded() }
             }
             .onChange(of: store.settings.showBadges, initial: true) { _, enabled in

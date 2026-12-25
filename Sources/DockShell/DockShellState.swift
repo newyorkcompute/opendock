@@ -103,6 +103,10 @@ public final class DockShellState {
     /// the keyboard, which can't click it. Views compare the `item` and watch for changes.
     var popoverRequest: PopoverRequest?
 
+    /// Counts the clicks in other apps while something is open; popovers close when it goes up
+    /// (see `DockController.watchOutsideClicks`).
+    var popoverDismissals = 0
+
     nonisolated struct PopoverRequest: Equatable, Sendable {
         var item: DockItem.ID
         /// Distinguishes repeated requests for the same item.

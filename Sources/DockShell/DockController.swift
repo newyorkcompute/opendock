@@ -50,6 +50,8 @@ public final class DockController {
     var hoverMonitor: Any?
     /// Watches right-clicks and control-clicks on the dock (see `installContextClickMonitor`).
     var contextClickMonitor: Any?
+    /// Watches for clicks in other apps while a popover is open (see `watchOutsideClicks`).
+    private var outsideClickMonitor: Any?
     private var hideTask: Task<Void, Never>?
     /// Counts slides on and off screen, so one that was overtaken by another doesn't act
     /// when it finishes.
@@ -184,6 +186,7 @@ public final class DockController {
         removeScrollMonitor()
         removeEdgeMonitors()
         removeHoverMonitor()
+        watchOutsideClicks(false)
         screenObservers.forEach(NotificationCenter.default.removeObserver)
         screenObservers = []
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
@@ -606,6 +609,22 @@ public final class DockController {
 
     func cancelScheduledHide() {
         hideTask?.cancel()
+    }
+
+    /// A click in another app closes the dock's popovers. AppKit doesn't always do that for an
+    /// app that isn't the active one, which the dock never is, and an open popover keeps the
+    /// dock from hiding.
+    func watchOutsideClicks(_ wanted: Bool) {
+        if wanted, outsideClickMonitor == nil {
+            let handler: @Sendable (NSEvent) -> Void = { [weak self] _ in
+                MainActor.assumeIsolated { self?.shellState.popoverDismissals += 1 }
+            }
+            outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+                matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: handler)
+        } else if !wanted, let monitor = outsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            outsideClickMonitor = nil
+        }
     }
 
     /// Called when an interaction (popover/menu) ends; re-arm hiding if the pointer left.
