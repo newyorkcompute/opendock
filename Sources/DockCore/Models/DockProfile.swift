@@ -77,7 +77,7 @@ public extension DockProfile {
 
     /// Moves the Trash to the end, and drops any beyond the first, so the invariant on
     /// `items` holds after every change (and for files written by hand or by other builds).
-    private mutating func keepTrashLast() {
+    mutating func keepTrashLast() {
         guard let trash = trashItem, items.count(where: { $0.isTrash }) > 1 || items.last?.isTrash != true else {
             return
         }
@@ -153,17 +153,6 @@ public extension DockProfile {
     func containsFolder(at url: URL) -> Bool {
         let path = url.normalizedPath
         return items.contains { $0.folderItem?.url.normalizedPath == path }
-    }
-
-    /// Replaces every app with the apps at `urls`, in order and without duplicates. They go
-    /// where the first app was, or at the start; every other item stays where it is.
-    mutating func replaceApps(with urls: [URL]) {
-        let index = items.firstIndex { $0.appItem != nil } ?? 0
-        items.removeAll { $0.appItem != nil }
-        var seen = Set<String>()
-        let apps = urls.filter { seen.insert($0.normalizedPath).inserted }.map(DockItem.app(at:))
-        items.insert(contentsOf: apps, at: index)
-        keepTrashLast()
     }
 }
 

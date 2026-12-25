@@ -89,14 +89,6 @@ struct DockStoreEditingTests {
         #expect(store.items.count == 2)
     }
 
-    @Test func replacingAppsLeavesOtherItems() {
-        let spacer = DockItem.spacer()
-        let store = store([spacer, .app(at: safari)])
-        store.replaceApps(with: [mail])
-        #expect(store.items.compactMap(\.appItem?.url.path) == [mail.path])
-        #expect(store.items.first?.id == spacer.id)
-    }
-
     @Test func settingsReachTheFile() throws {
         let storage = temporaryStorage()
         let store = store(in: storage)

@@ -11,6 +11,10 @@ import os
 public final class DockStore {
     public private(set) var document: DockDocument
     public private(set) var lastError: (any Error)?
+    /// On a fresh install that started from Apple's Dock, the choice to use the starter apps
+    /// instead. Nil once the welcome window is closed, the layout is reset or imported, or
+    /// OpenDock is relaunched.
+    public private(set) var startChoice: DockStartChoice?
 
     @ObservationIgnored private let storage: DockStorage
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -25,9 +29,14 @@ public final class DockStore {
 
     /// Loads from disk, or seeds a first-run document (and persists it) if nothing is there
     /// or the file is unreadable. Only a missing file counts as a fresh install that gets
-    /// the welcome window; someone whose file was unreadable has used OpenDock before.
-    public static func load(from storage: DockStorage = .default()) -> DockStore {
-        var document = DockDocument.firstRun()
+    /// the welcome window and starts from `appleDock` (when there is one), which is only
+    /// evaluated then; someone whose file was unreadable has used OpenDock before.
+    public static func load(
+        from storage: DockStorage = .default(), appleDock: @autoclosure () -> DockStart? = nil
+    ) -> DockStore {
+        let starter = DockStart.starter()
+        var document = DockDocument.firstRun(start: starter)
+        var choice: DockStartChoice?
         if storage.exists {
             do {
                 let saved = try storage.load()
@@ -40,9 +49,15 @@ public final class DockStore {
                 storage.backupCorruptFile()
             }
         } else {
+            if let appleDock = appleDock() {
+                document = .firstRun(start: appleDock)
+                choice = DockStartChoice(
+                    starter: starter, appleDock: appleDock, profileID: document.activeProfileID, usesAppleDock: true)
+            }
             document.hasSeenWelcome = false
         }
         let store = DockStore(storage: storage, document: document)
+        store.startChoice = choice
         store.saveNow()
         return store
     }
@@ -122,11 +137,6 @@ public final class DockStore {
         return true
     }
 
-    /// Swaps the active profile's apps for `urls`, leaving its other items in place.
-    public func replaceApps(with urls: [URL]) {
-        updateProfile { $0.replaceApps(with: urls) }
-    }
-
     /// Puts the Trash at the end of the active profile's dock, or takes it away.
     public func setShowsTrash(_ shown: Bool) {
         guard shown != showsTrash else { return }
@@ -159,7 +169,21 @@ public final class DockStore {
     /// True until the welcome window has been closed once on a fresh install.
     public var needsWelcome: Bool { !document.hasSeenWelcome }
 
+    /// Switches a fresh install between the apps and folders from Apple's Dock and the starter
+    /// ones, leaving its other items in place. Does nothing once `startChoice` is gone.
+    public func setStartsFromAppleDock(_ value: Bool) {
+        guard var choice = startChoice, choice.usesAppleDock != value else { return }
+        let old = choice.current
+        choice.usesAppleDock = value
+        startChoice = choice
+        update { document in
+            guard let index = document.profiles.firstIndex(where: { $0.id == choice.profileID }) else { return }
+            document.profiles[index].replaceStart(old, with: choice.current)
+        }
+    }
+
     public func markWelcomeSeen() {
+        startChoice = nil
         guard !document.hasSeenWelcome else { return }
         update { $0.hasSeenWelcome = true }
     }
@@ -232,6 +256,7 @@ public final class DockStore {
     public func resetToFirstRun() {
         var fresh = DockDocument.firstRun()
         fresh.hasSeenWelcome = document.hasSeenWelcome
+        startChoice = nil
         update { $0 = fresh }
     }
 
@@ -247,6 +272,7 @@ public final class DockStore {
         var imported = try DockStorage.decode(data, widgetSchemas: storage.widgetSchemas)
         imported.hasSeenWelcome = document.hasSeenWelcome
         imported.recentApps = document.recentApps
+        startChoice = nil
         update { $0 = imported }
     }
 
