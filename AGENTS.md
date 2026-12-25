@@ -101,3 +101,7 @@ Fill in [the PR template](.github/PULL_REQUEST_TEMPLATE.md) and follow
 [AI-assisted contributions](CONTRIBUTING.md#ai-assisted-contributions). A human is responsible
 for every PR. Don't tick checklist boxes for them, and don't claim manual testing that didn't
 happen: unit tests and CI can't run the dock, so say what still needs testing on a real Mac.
+
+To see how CI went, run `scripts/ci-status.sh <PR number>`. It prints what broke, and says when a
+job never ran because GitHub had no free Mac: that isn't a problem with the code, so re-run the
+job with the command it prints instead of pushing again.
