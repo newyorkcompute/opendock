@@ -39,8 +39,6 @@ struct FocusTimerTileView: View {
             .accessibilityLabel(
                 "\(FocusTimerText.caption(for: timer)), \(TimerFormatting.countdown(timer.remaining(at: now))) left")
         }
-        .onAppear(perform: sync)
-        .onChange(of: instance.settings) { sync() }
     }
 
     private func ring(_ timer: FocusTimer, color: Color, at now: Date) -> some View {
@@ -56,11 +54,6 @@ struct FocusTimerTileView: View {
                 .foregroundStyle(color)
         }
         .opacity(timer.isIdle ? 0.7 : 1)
-    }
-
-    /// Hand the settings' durations to the shared timer.
-    private func sync() {
-        sessions.updateFocus(id, plan: settings.plan, options: settings.options)
     }
 }
 
@@ -148,7 +141,6 @@ struct FocusTimerPopoutView: View {
         }
         .padding(16)
         .frame(width: 264)
-        .onAppear { sessions.updateFocus(id, plan: settings.plan, options: settings.options) }
     }
 
     /// One dot per session in the cycle, filled for the ones done.

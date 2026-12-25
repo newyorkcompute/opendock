@@ -60,6 +60,7 @@ struct NowPlayingTileView: View {
                     .accessibilityHidden(true)
             }
         }
+        // effect: the helper process runs only while something shows what's playing.
         .onAppear { monitor.retain() }
         .onDisappear { monitor.release() }
         .onChange(of: isVisible, initial: true) { _, visible in monitor.setDockVisible(visible) }

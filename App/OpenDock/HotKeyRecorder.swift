@@ -39,6 +39,7 @@ struct HotKeyRecorder: View {
                     .foregroundStyle(.secondary)
             }
         }
+        // effect: the app's shortcuts are paused while recording, so it can't go on without its button.
         .onDisappear { recorder.stop() }
     }
 

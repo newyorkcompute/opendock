@@ -45,6 +45,8 @@ struct ShortcutsTileView: View {
                 chevron
             }
         }
+        // effect: shortcuts are added and removed in another app, and a run can start from the popover
+        // too.
         .task { await service.refresh() }
         .task(id: state) { await fadeOutcome() }
     }

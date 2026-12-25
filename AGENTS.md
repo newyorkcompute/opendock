@@ -63,6 +63,9 @@ App logs: `log stream --predicate 'subsystem == "com.newyorkcompute.opendock"' -
   (`DockWidgetKit`, `DockShell`, `Widgets/*`, `OpenDock`) use `.defaultIsolation(MainActor.self)`.
   `DockCore` and `SystemServices` don't, so mark UI-facing types there `@MainActor` explicitly.
 - **Observation:** `@Observable` only. No `ObservableObject`, `@Published`, or Combine.
+- **Effects:** no `onChange`, `onAppear`, `onDisappear`, `onReceive`, or `task` without a
+  `// effect: why` comment above it; `make lint` checks. First try to compute the value, or to do
+  the work in the action or binding that causes it. For polling in a tile, use `.whileDockIsVisible`.
 - **Tests:** Swift Testing only (`import Testing`, `@Suite`, `@Test`, `#expect`), never XCTest.
   Put logic that doesn't need a screen in `DockCore` so it can be tested.
 - **Persistence:** change the layout and settings only through `DockStore` methods;
