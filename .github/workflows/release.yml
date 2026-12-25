@@ -3,9 +3,9 @@ name: Release
 # Pushing a `v*` tag (e.g. v0.1.0, or v0.2.0-beta.1 for a pre-release) builds the
 # universal app, zips it, attests its build provenance, and publishes a GitHub Release
 # with the zip, its SHA-256, appcast.xml, and auto-generated notes. Pull requests that
-# touch the release tooling, and manual runs (Actions > Release > Run workflow), do the
-# same build as a dry run: the zip is uploaded as a workflow artifact, and nothing is
-# attested or released.
+# touch this workflow, and manual runs (Actions > Release > Run workflow), do the same
+# build as a dry run: the zip is uploaded as a workflow artifact, and nothing is attested
+# or released.
 #
 # Signing and notarization run only when their secrets exist (see RELEASING.md);
 # without them the app is signed with the self-signed certificate
@@ -17,12 +17,11 @@ on:
   push:
     tags: ["v*"]
   pull_request:
+    # Only what ci.yml doesn't run. Every pull request already builds, signs, launches, and
+    # packages the app there, and a second Mac job doubles the wait when runners are scarce.
     paths:
       - .github/workflows/release.yml
-      - .github/scripts/**
-      - scripts/**
-      - Makefile
-      - App/Resources/**
+      - scripts/resolve-sparkle-public-key.sh
   workflow_dispatch:
     inputs:
       version:

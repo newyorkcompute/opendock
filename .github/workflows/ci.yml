@@ -44,14 +44,28 @@ jobs:
       - name: swift format lint
         run: make lint
 
-      - name: Cache SwiftPM build
-        uses: actions/cache@v6
+      # Pull requests start from main's last build and recompile only what changed. Main
+      # always builds from scratch, so a mistake in an incremental build shows up at the merge
+      # and never reaches the next cache. Only main saves, because a copy is about 500 MB.
+      - name: Make unchanged files look unchanged
+        id: cache
+        run: |
+          ./.github/scripts/stable-mtimes.sh
+          # A restored cache gets new inodes, which Xcode's build system would count as changes.
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+          # Named here, because the build writes Package.resolved. Build products are only
+          # reusable with the exact same Xcode (compiler + SDK).
+          echo "prefix=$PREFIX" >> "$GITHUB_OUTPUT"
+        env:
+          PREFIX: build-v1-${{ runner.os }}-${{ runner.arch }}-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+
+      - name: Restore main's build
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .build
-          # Build products are only reusable with the exact same Xcode (compiler + SDK).
-          key: spm-${{ runner.os }}-${{ runner.arch }}-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ hashFiles('Sources/**', 'App/**', 'Tests/**') }}
-          restore-keys: |
-            spm-${{ runner.os }}-${{ runner.arch }}-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
+          key: ${{ steps.cache.outputs.prefix }}-${{ github.sha }}
+          restore-keys: ${{ steps.cache.outputs.prefix }}-
 
       - name: swift build
         run: swift build --build-tests --enable-code-coverage
@@ -65,9 +79,8 @@ jobs:
 
       - name: Assemble app bundle
         run: |
-          # build-app.sh tolerates `swift build` failures and only checks that
-          # the binary exists, so drop any copy restored from the cache.
-          rm -f "$(swift build -c release --show-bin-path)/OpenDock"
+          # Drop any copy restored from the cache, so the binary checked below is this build's.
+          rm -f "$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/OpenDock"
           scripts/build-app.sh
 
       - name: Verify app bundle
@@ -103,12 +116,15 @@ jobs:
           path: build/smoke/
           if-no-files-found: ignore
 
-      # Pictures for the README, and a look at what a change did to the dock. Not a check.
+      # Pictures of the dock, for a look at what a change did to it. Not a check, and nearly two
+      # minutes, so only when someone asks: Actions > CI > Run workflow, on any branch.
       - name: Take screenshots
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: scripts/screenshots.py
 
       - name: Upload screenshots
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
@@ -149,3 +165,10 @@ jobs:
           scripts/smoke-test.sh
           scripts/package-app.sh
           scripts/generate-appcast.sh
+
+      - name: Save main's build for pull requests
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .build
+          key: ${{ steps.cache.outputs.prefix }}-${{ github.sha }}

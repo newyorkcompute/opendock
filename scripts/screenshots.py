@@ -5,8 +5,8 @@
 
 Starts the app with sample layouts over a plain backdrop and captures the strip of the screen
 the dock is in: stills of each layout, and frames of the pointer moving along the dock for
-the magnification GIF. CI runs it and keeps the pictures as an artifact; run it on a Mac with
-a Retina display for pictures sharp enough to publish.
+the magnification GIF. Running the CI workflow by hand keeps the pictures as an artifact; run
+this on a Mac with a Retina display for pictures sharp enough to publish.
 
 The app gets a temporary home folder and the layouts use no calendars, reminders, or
 location, so your own layout isn't touched and none of your data is in the pictures. Quit your own
