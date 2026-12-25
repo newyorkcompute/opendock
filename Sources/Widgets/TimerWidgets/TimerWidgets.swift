@@ -132,7 +132,7 @@ public enum AlarmWidget: DockWidget {
                 id: placement.id, schedule: settings.schedule, label: settings.label, sound: settings.sound
             ) {
                 // A one-off alarm that has rung and been stopped turns itself off.
-                placement.updater.set(AlarmSettings.enabled.name, to: "false", in: placement.instance)
+                placement.updater.set(AlarmSettings.enabled.name, to: "false")
             }
         }
     }

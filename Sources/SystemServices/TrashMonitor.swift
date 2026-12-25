@@ -77,6 +77,11 @@ public final class TrashMonitor {
     /// Several file system events arrive for one change; one look covers them.
     public static let refreshDelay = Duration.milliseconds(200)
 
+    /// How many seconds Finder gets to answer. The first request waits while macOS asks the
+    /// user to allow it, and stopping it early would lose the answer: the icon would stay
+    /// wrong and Empty Trash would do nothing.
+    public static let finderTimeout: TimeInterval = 300
+
     public let url: URL
 
     @ObservationIgnored private let reader: Reader
@@ -97,7 +102,7 @@ public final class TrashMonitor {
     public init(
         url: URL? = nil,
         reader: @escaping Reader = { try FileManager.default.contentsOfDirectory(atPath: $0.path) },
-        scripts: any AppleScriptRunner = OSAScriptRunner(),
+        scripts: any AppleScriptRunner = OSAScriptRunner(timeout: TrashMonitor.finderTimeout),
         automation: any FinderAutomationPermission = SystemFinderAutomationPermission()
     ) {
         self.url =

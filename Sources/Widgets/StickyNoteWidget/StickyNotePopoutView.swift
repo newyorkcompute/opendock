@@ -19,7 +19,7 @@ struct StickyNotePopoutView: View {
                 StickyNoteColorPicker(selection: colorBinding, ink: color.inkColor)
                 Spacer()
                 Button("Clear") {
-                    updater.set(StickyNoteSettings.text.name, to: "", in: instance)
+                    updater.set(StickyNoteSettings.text.name, to: "")
                 }
                 .buttonStyle(.plain)
                 .font(.caption)
@@ -43,7 +43,7 @@ struct StickyNotePopoutView: View {
     private var colorBinding: Binding<StickyNoteColor> {
         Binding(
             get: { settings.color },
-            set: { updater.set(StickyNoteSettings.color.name, to: $0.rawValue, in: instance) }
+            set: { updater.set(StickyNoteSettings.color.name, to: $0.rawValue) }
         )
     }
 }

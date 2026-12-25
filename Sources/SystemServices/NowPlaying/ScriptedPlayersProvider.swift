@@ -18,9 +18,13 @@ public protocol AppleScriptRunner {
 /// `NSAppleEventsUsageDescription`, and the decision is stored for the app.
 @MainActor
 public struct OSAScriptRunner: AppleScriptRunner {
-    public var timeout: TimeInterval = 5
+    public var timeout: TimeInterval
 
-    public init() {}
+    /// - Parameter timeout: How many seconds a script may take. macOS holds the script while it
+    ///   asks the user for permission, so allow for that where the answer matters.
+    public init(timeout: TimeInterval = 5) {
+        self.timeout = timeout
+    }
 
     public func run(_ script: String) async -> String? {
         let timeout = timeout
@@ -39,6 +43,7 @@ public struct OSAScriptRunner: AppleScriptRunner {
             process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
             process.arguments = ["-"]
             let input = Pipe()
+            input.failWritesAfterReaderCloses()
             let output = Pipe()
             process.standardInput = input
             process.standardOutput = output

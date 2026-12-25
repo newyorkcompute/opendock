@@ -19,6 +19,18 @@ public struct FolderArrivals: Hashable, Sendable {
 
     public init() {}
 
+    /// A number that goes up by one for each entry in the folder at `url`, or nil if it can't be
+    /// read. On APFS and HFS+ that's a directory's link count: its number of entries plus two.
+    ///
+    /// This has to be a bare `stat`. `FileManager.attributesOfItem` also reads extended
+    /// attributes, which for Downloads, Desktop, and Documents makes macOS ask for access and
+    /// blocks the main thread until the user answers.
+    public static func entryCount(of url: URL) -> Int? {
+        var info = stat()
+        guard stat(url.path, &info) == 0 else { return nil }
+        return Int(info.st_nlink)
+    }
+
     /// Records the folder's entry count as of `date`. Returns true when items have arrived
     /// since the last count and the icon should bounce. The first count only sets the
     /// baseline: whatever the folder holds when it's first seen isn't new.

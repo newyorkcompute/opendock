@@ -7,6 +7,15 @@ import SwiftUI
 /// without stealing focus from whatever the user is working in, exactly like
 /// Apple's Dock.
 final class DockPanel: NSPanel {
+    /// Lets the panel onto full-screen Spaces, to call the dock up over one (see
+    /// `DockController+FullScreen.swift`). There's no way back: on macOS 27 a window that has
+    /// been on a full-screen Space shows on them from then on, whatever its collection behavior
+    /// says later. A panel that has done this has to be replaced to keep the dock off them.
+    func joinFullScreenSpaces() {
+        // `.stationary` goes too: a stationary panel keeps to the full-screen behavior it had.
+        collectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .fullScreenAuxiliary]
+    }
+
     init() {
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: 200, height: 80),
@@ -16,10 +25,10 @@ final class DockPanel: NSPanel {
         )
         isFloatingPanel = true
         level = .floating
-        // No `.fullScreenAuxiliary` by default: the dock stays off full-screen Spaces so it
-        // never covers a video or presentation. `DockController+FullScreen.swift` adds it
-        // while the pointer, held at the edge, has called the dock up over one.
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        // Stays off full-screen Spaces, so the dock never covers a video or presentation. It
+        // takes `.fullScreenNone` to say so: leaving `.fullScreenAuxiliary` out isn't enough
+        // on macOS 27.
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false // the content draws its own shadow so it follows the rounded shape

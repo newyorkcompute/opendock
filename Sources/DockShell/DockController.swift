@@ -50,6 +50,8 @@ public final class DockController {
     var hoverMonitor: Any?
     /// Watches right-clicks and control-clicks on the dock (see `installContextClickMonitor`).
     var contextClickMonitor: Any?
+    /// Watches for clicks in other apps while a popover is open (see `watchOutsideClicks`).
+    private var outsideClickMonitor: Any?
     private var hideTask: Task<Void, Never>?
     /// Counts slides on and off screen, so one that was overtaken by another doesn't act
     /// when it finishes.
@@ -60,7 +62,12 @@ public final class DockController {
     var edgeHoldTask: Task<Void, Never>?
     /// True while the panel has joined a full-screen Space to show the dock over it.
     var isRevealedOverFullScreen = false
+    /// True from when the dock has gone from a full-screen Space it was called up on until
+    /// that Space is left. The panel stays ordered out meanwhile.
+    var hasLeftFullScreenReveal = false
     var spaceObserver: (any NSObjectProtocol)?
+    /// Checks for a full-screen Space again once a change of Space has settled.
+    var spaceSettleTask: Task<Void, Never>?
     private var trackingProxy: TrackingProxy?
     /// Set by `revealAndHold()`; cleared when the pointer enters the dock.
     var holdUntilPointerEnters = false
@@ -168,6 +175,7 @@ public final class DockController {
         hideTask?.cancel()
         cancelEdgeHold()
         isRevealedOverFullScreen = false
+        hasLeftFullScreenReveal = false
         settleTask?.cancel()
         frameHoldTask?.cancel()
         profileBannerTask?.cancel()
@@ -182,6 +190,7 @@ public final class DockController {
         removeScrollMonitor()
         removeEdgeMonitors()
         removeHoverMonitor()
+        watchOutsideClicks(false)
         screenObservers.forEach(NotificationCenter.default.removeObserver)
         screenObservers = []
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
@@ -190,6 +199,7 @@ public final class DockController {
         activeDisplayMonitor = nil
         if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
         spaceObserver = nil
+        spaceSettleTask?.cancel()
         menuObservers.forEach(NotificationCenter.default.removeObserver)
         menuObservers = []
         removeContextClickMonitor()
@@ -201,6 +211,20 @@ public final class DockController {
         panel?.orderOut(nil)
         panel = nil
         hostingView = nil
+    }
+
+    /// Move the dock's content to a new panel, for when the old one can't be put right (see
+    /// `DockPanel.joinFullScreenSpaces`). The caller places it and orders it in.
+    func replacePanel(hosting: NSView) -> DockPanel {
+        let old = panel
+        old?.orderOut(nil)
+        old?.contentView = nil
+        let new = DockPanel()
+        if let old { new.setFrame(old.frame, display: false) }
+        new.contentView = hosting
+        panel = new
+        old?.close()
+        return new
     }
 
     // MARK: - Geometry
@@ -360,6 +384,8 @@ public final class DockController {
             )
             // Hover state refers to where the dock used to be.
             resetMagnification()
+            // Another display has its own Space.
+            leftFullScreenSpace()
             // The new display may be showing a full-screen Space.
             updateEdgeMonitors()
         }
@@ -491,6 +517,12 @@ public final class DockController {
         guard let panel, let screen = targetScreen else { return }
         hideTask?.cancel()
         guard !shellState.isVisible else { return }
+        guard !hasLeftFullScreenReveal else {
+            // The panel can't go back in on this Space without staying there. The dock is
+            // shown once it's left.
+            shellState.isVisible = true
+            return
+        }
         panel.setFrame(hiddenFrame(on: screen), display: false)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
@@ -582,6 +614,22 @@ public final class DockController {
 
     func cancelScheduledHide() {
         hideTask?.cancel()
+    }
+
+    /// A click in another app closes the dock's popovers. AppKit doesn't always do that for an
+    /// app that isn't the active one, which the dock never is, and an open popover keeps the
+    /// dock from hiding.
+    func watchOutsideClicks(_ wanted: Bool) {
+        if wanted, outsideClickMonitor == nil {
+            let handler: @Sendable (NSEvent) -> Void = { [weak self] _ in
+                MainActor.assumeIsolated { self?.shellState.popoverDismissals += 1 }
+            }
+            outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+                matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: handler)
+        } else if !wanted, let monitor = outsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            outsideClickMonitor = nil
+        }
     }
 
     /// Called when an interaction (popover/menu) ends; re-arm hiding if the pointer left.

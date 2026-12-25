@@ -7,7 +7,7 @@ import SystemServices
 /// tile shows it.
 struct StocksSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
     @State private var service = StocksService.shared
 
     @State private var query = ""
@@ -18,7 +18,7 @@ struct StocksSettingsView: View {
     private static let refreshChoices = [1, 2, 5, 10, 15, 30, 60]
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     private var settings: StocksSettings { StocksSettings(instance: instance) }
@@ -28,20 +28,20 @@ struct StocksSettingsView: View {
         Form {
             watchlist
 
-            Picker("Show", selection: updater.stringBinding(StocksSettings.style, in: $instance)) {
+            Picker("Show", selection: updater.stringBinding(StocksSettings.style, in: instance)) {
                 Text("First symbol").tag(StocksSettings.Style.single.rawValue)
                 Text("Each symbol in turn").tag(StocksSettings.Style.cycle.rawValue)
                 Text("List of changes").tag(StocksSettings.Style.list.rawValue)
             }
 
-            Picker("Change", selection: updater.stringBinding(StocksSettings.change, in: $instance)) {
+            Picker("Change", selection: updater.stringBinding(StocksSettings.change, in: instance)) {
                 Text("Percent").tag(StocksSettings.ChangeFormat.percent.rawValue)
                 Text("Amount").tag(StocksSettings.ChangeFormat.amount.rawValue)
             }
 
-            Toggle("Show chart", isOn: updater.boolBinding(StocksSettings.showChart, in: $instance))
+            Toggle("Show chart", isOn: updater.boolBinding(StocksSettings.showChart, in: instance))
 
-            Picker("Refresh", selection: updater.stringBinding(StocksSettings.refreshMinutes, in: $instance)) {
+            Picker("Refresh", selection: updater.stringBinding(StocksSettings.refreshMinutes, in: instance)) {
                 ForEach(refreshChoices, id: \.self) { minutes in
                     Text(minutes == 1 ? "Every minute" : "Every \(minutes) minutes").tag(String(minutes))
                 }
@@ -168,9 +168,9 @@ struct StocksSettingsView: View {
     }
 
     private func write(_ list: [String]) {
-        instance.settings[StocksSettings.symbols.name] = StockSymbols.storageValue(
-            Array(list.prefix(StockSymbols.maximumCount)))
-        updater(instance)
+        updater.set(
+            StocksSettings.symbols.name,
+            to: StockSymbols.storageValue(Array(list.prefix(StockSymbols.maximumCount))))
     }
 
     /// Looks the query up after a short pause, so typing doesn't fire a request per keystroke.

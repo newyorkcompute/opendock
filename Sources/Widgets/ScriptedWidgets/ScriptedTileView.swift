@@ -42,9 +42,7 @@ struct ScriptedTileView: View {
                 package: package, settings: instance.settings, compact: edge.isVertical, visible: isVisible,
                 library: library
             ) { writes in
-                var copy = instance
-                for (key, value) in writes { copy.settings[key] = value }
-                updater(copy)
+                updater { $0.merge(writes) { _, new in new } }
             }
         }
         .accessibilityElement(children: .ignore)
