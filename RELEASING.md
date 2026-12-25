@@ -26,10 +26,11 @@ only ever goes up.
 ### Dry runs
 
 To check the pipeline without publishing anything, run **Actions > Release > Run workflow**
-on any branch, optionally with a version. Pull requests that touch `scripts/`, the
-`Makefile`, `App/Resources/`, or the workflow also run it. A dry run does the same build
-and uploads the zip and checksum as a workflow artifact instead of creating a release. It
-doesn't attest the zip, so only released zips have attestations.
+on any branch, optionally with a version. Pull requests that touch the workflow or
+`scripts/resolve-sparkle-public-key.sh` also run it. The other release scripts run in CI on
+every pull request, except notarizing, which needs a manual run or a tag. A dry run does the
+same build and uploads the zip and checksum as a workflow artifact instead of creating a
+release. It doesn't attest the zip, so only released zips have attestations.
 
 ## Verifying a download
 
