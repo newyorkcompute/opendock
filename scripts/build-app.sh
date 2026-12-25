@@ -110,7 +110,7 @@ embed_sparkle() {
         [[ "$scratch" == "/" ]] && break
     done
     [[ -n "$framework" && -d "$framework/Versions/B" ]] \
-        || { echo "Sparkle.framework not found under $bin_dir (did swift build fetch Sparkle 2.10.0?)" >&2; exit 1; }
+        || { echo "Sparkle.framework not found under $bin_dir (did swift build fetch Sparkle?)" >&2; exit 1; }
     echo "▸ embedding Sparkle.framework"
     ditto "$framework" "$frameworks_dir/Sparkle.framework"
 }
