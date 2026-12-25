@@ -99,6 +99,9 @@ public final class DockController {
     /// Notices the app becoming active, so a permission granted in System Settings starts
     /// the minimized windows without a timer. Installed for the life of the panel.
     var activationObserver: (any NSObjectProtocol)?
+    /// Notice what hides the dock from view (see `DockController+Obstructions.swift`).
+    var obstructionObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
+    var occlusionCheckTask: Task<Void, Never>?
 
     private let log = Logger(subsystem: "com.newyorkcompute.opendock", category: "DockController")
 
@@ -160,6 +163,7 @@ public final class DockController {
         }
         updateEdgeMonitors()
         observeSpaces()
+        observeObstructions()
 
         installContextClickMonitor()
         installScrollMonitor()
@@ -201,6 +205,7 @@ public final class DockController {
         removeContextClickMonitor()
         if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
         activationObserver = nil
+        removeObstructionObservers()
         minimizedWindows.stop()
         dismissDragOffOverlay()
         panel?.orderOut(nil)

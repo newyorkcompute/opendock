@@ -411,6 +411,7 @@ private final class FakeStockProvider: StockQuoteProvider, @unchecked Sendable {
     private var _requests: [(symbol: String, range: StockChartRange)] = []
     private var _price: Double = 229.04
     private var _withoutQuote = false
+    private var _session: DateInterval?
     let now: @Sendable () -> Date
 
     init(failure: StockError? = nil, now: @escaping @Sendable () -> Date) {
@@ -434,6 +435,12 @@ private final class FakeStockProvider: StockQuoteProvider, @unchecked Sendable {
         set { lock.withLock { _withoutQuote = newValue } }
     }
 
+    /// The trading session quotes carry.
+    var session: DateInterval? {
+        get { lock.withLock { _session } }
+        set { lock.withLock { _session = newValue } }
+    }
+
     var requests: [(symbol: String, range: StockChartRange)] { lock.withLock { _requests } }
 
     func series(for symbol: String, range: StockChartRange) async throws -> StockSeries {
@@ -445,7 +452,7 @@ private final class FakeStockProvider: StockQuoteProvider, @unchecked Sendable {
         let chart = StockChart(symbol: symbol, range: range, points: points, previousClose: 228, fetchedAt: now)
         let quote = StockQuote(
             symbol: symbol, name: "\(symbol) Inc.", currency: "USD", price: price, previousClose: 228,
-            marketTime: now, fetchedAt: now)
+            marketTime: now, regularSession: session, fetchedAt: now)
         return StockSeries(quote: withoutQuote ? nil : quote, chart: chart)
     }
 
@@ -617,7 +624,7 @@ struct StockFeedTests {
         #expect(feed.error?.description.contains("boom") == true)
 
         provider.failure = .badResponse
-        clock.advance(by: 60)
+        clock.advance(by: 120)
         await feed.refresh()
         #expect(feed.error == .server("The response couldn't be read."))
     }
@@ -657,6 +664,50 @@ struct StockFeedTests {
         #expect(apple.isStale(maxAge: fiveMinutes, at: clock.now))
     }
 
+    @Test func anUnknownSymbolIsAskedAboutLessAndLess() async {
+        let provider = provider(failure: .unknownSymbol)
+        let service = service(provider: provider)
+        let feed = service.feed(for: "NOPE")
+
+        // What the tile's loop does, for a day.
+        let end = clock.now.addingTimeInterval(24 * 3600)
+        while clock.now < end {
+            await feed.refresh(maxAge: fiveMinutes)
+            clock.advance(by: 60)
+        }
+        #expect(provider.requests.count == 52)
+
+        // A refresh the user asks for doesn't wait.
+        await feed.refresh(maxAge: fiveMinutes, force: true)
+        #expect(provider.requests.count == 53)
+        provider.failure = nil
+        clock.advance(by: 60)
+        await feed.refresh(maxAge: fiveMinutes, force: true)
+        #expect(feed.error == nil)
+    }
+
+    @Test func aClosedMarketIsCheckedHourlyUntilItOpens() async {
+        let provider = provider()
+        let session = DateInterval(start: clock.now, duration: 6.5 * 3600)
+        provider.session = session
+        let service = service(provider: provider)
+        let feed = service.feed(for: "AAPL")
+
+        // A trading day, then a day the market stays closed, checked every minute.
+        var fetches: [TimeInterval] = []
+        for minute in 0 ..< 48 * 60 {
+            clock.now = session.start.addingTimeInterval(Double(minute) * 60)
+            let before = provider.requests.count
+            await feed.refresh(maxAge: fiveMinutes)
+            if provider.requests.count > before { fetches.append(Double(minute) / 60) }
+        }
+        #expect(fetches.filter { $0 < 7 }.count == 84)
+        #expect(fetches.filter { $0 >= 7 && $0 < 24 }.count == 17)
+        #expect(fetches.contains(24), "the next opening time is worth a look")
+        #expect(fetches.filter { $0 >= 24 }.count == 24)
+        #expect(!feed.isStale(maxAge: fiveMinutes, at: clock.now))
+    }
+
     @Test func otherRangesAreFetchedOnDemand() async {
         let provider = provider()
         let service = service(provider: provider)
@@ -677,5 +728,46 @@ struct StockFeedTests {
         await feed.refresh(range: .oneYear)
         #expect(feed.chart(for: .oneYear)?.closes == [999, 999, 999])
         #expect(feed.quote?.price == 229.04)
+    }
+}
+
+// MARK: - Refresh policy
+
+@Suite("Stock refresh policy")
+struct StockRefreshPolicyTests {
+    private let session = DateInterval(start: Date(timeIntervalSince1970: 1_728_567_000), duration: 6.5 * 3600)
+
+    private func maxAge(_ maxAge: TimeInterval = 300, fetched offset: TimeInterval) -> TimeInterval {
+        StockRefreshPolicy.maxAge(maxAge, fetchedAt: session.start.addingTimeInterval(offset), session: session)
+    }
+
+    @Test func pricesFromAnOpenMarketKeepTheUsersInterval() {
+        #expect(maxAge(fetched: 0) == 300)
+        #expect(maxAge(fetched: session.duration) == 300)
+        // Delayed prices are still arriving.
+        #expect(maxAge(fetched: session.duration + 29 * 60) == 300)
+    }
+
+    @Test func aClosedMarketWaitsAnHourButNotPastTheOpening() {
+        #expect(maxAge(fetched: session.duration + 30 * 60) == 3600)
+        #expect(maxAge(fetched: -2 * 3600) == 3600)
+        #expect(maxAge(fetched: -20 * 60) == 20 * 60)
+        // The next day's opening time, and those after it, whether or not the market opens.
+        #expect(maxAge(fetched: 24 * 3600 - 20 * 60) == 20 * 60)
+        #expect(maxAge(fetched: 72 * 3600 - 20 * 60) == 20 * 60)
+    }
+
+    @Test func aLongerIntervalIsNeverShortened() {
+        #expect(maxAge(5400, fetched: -2 * 3600) == 5400)
+        #expect(maxAge(3600, fetched: -20 * 60) == 3600)
+    }
+
+    @Test func marketsThatNeverCloseOrDontSayKeepTheUsersInterval() {
+        let start = session.start
+        let allDay = DateInterval(start: start, duration: 24 * 3600 - 60)
+        #expect(StockRefreshPolicy.maxAge(300, fetchedAt: start.addingTimeInterval(80_000), session: allDay) == 300)
+        #expect(StockRefreshPolicy.maxAge(300, fetchedAt: start, session: nil) == 300)
+        let empty = DateInterval(start: start, duration: 0)
+        #expect(StockRefreshPolicy.maxAge(300, fetchedAt: start.addingTimeInterval(80_000), session: empty) == 300)
     }
 }
