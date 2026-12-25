@@ -152,6 +152,10 @@ public func CFBooleanGetTypeID() -> Int { 1 }
 public func CFGetTypeID(_ number: NSNumber) -> Int { String(cString: number.objCType) == "c" ? 1 : 0 }
 SWIFT
 
-# This one looks for the apps every Mac has.
-echo "▸ swift test (DockCoreTests and ScriptedWidgetTests, without firstRunHasWidgetsAndAtLeastOneApp)"
-swift_in_docker "$PACKAGE" test --quiet --disable-xctest --skip firstRunHasWidgetsAndAtLeastOneApp "$@"
+# Tests that only pass on a Mac: one looks for the apps every Mac has, the other relies on
+# APFS counting a folder's files in its link count.
+MAC_ONLY=(firstRunHasWidgetsAndAtLeastOneApp entryCountGoesUpWithEachEntry)
+echo "▸ swift test (DockCoreTests and ScriptedWidgetTests, without ${MAC_ONLY[*]})"
+SKIP=()
+for test in "${MAC_ONLY[@]}"; do SKIP+=(--skip "$test"); done
+swift_in_docker "$PACKAGE" test --quiet --disable-xctest "${SKIP[@]}" "$@"
