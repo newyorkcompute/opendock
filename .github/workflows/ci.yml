@@ -14,10 +14,9 @@ permissions:
   contents: read
 
 # Toolchain choice:
-# - Runner: `macos-26` (pinned rather than `macos-latest`, which currently maps
-#   to the same image) is the newest GitHub-hosted macOS image and the only one
-#   whose Xcodes ship the macOS 26 SDK the `#available(macOS 26, *)` Liquid
-#   Glass code compiles against. "Select Xcode" picks the newest stable Xcode
+# - Runner: `macos-26`, the image releases are built on. Its Xcodes ship the macOS 26
+#   SDK the `#available(macOS 26, *)` Liquid Glass code compiles against. xcode-27.yml
+#   tests the next major Xcode every week. "Select Xcode" picks the newest stable Xcode
 #   on it (26.6 at the time of writing) for the SDK; set XCODE_VERSION to pin.
 # - Compiler: the selected Xcode's own, so CI builds exactly what a contributor
 #   on stock Xcode does. The app bundle is compiled with `-O`, which keeps the Swift 6.3.3
@@ -31,7 +30,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # build-app.sh derives the bundle build number from the commit count.
           fetch-depth: 0
@@ -45,7 +44,7 @@ jobs:
         run: make lint
 
       - name: Cache SwiftPM build
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .build
           # Build products are only reusable with the exact same Xcode (compiler + SDK).
@@ -54,7 +53,9 @@ jobs:
             spm-${{ runner.os }}-${{ runner.arch }}-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
 
       - name: swift build
-        run: swift build --build-tests --enable-code-coverage
+        # Warnings fail here rather than in Package.swift, so a newer Xcode's extra warnings
+        # don't stop anyone's local build.
+        run: swift build --build-tests --enable-code-coverage -Xswiftc -warnings-as-errors
 
       - name: swift test
         run: swift test --skip-build --enable-code-coverage
@@ -97,7 +98,7 @@ jobs:
 
       - name: Upload launch screenshot
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: launch-screenshot
           path: build/smoke/
@@ -109,7 +110,7 @@ jobs:
         run: scripts/screenshots.py
 
       - name: Upload screenshots
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: screenshots
           path: build/screenshots/

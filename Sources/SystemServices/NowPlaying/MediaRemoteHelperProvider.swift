@@ -1,5 +1,6 @@
 import DockCore
 import Foundation
+import Synchronization
 import os
 
 /// Reads the system-wide Now Playing state (any player: Music, Spotify, browsers, ...)
@@ -260,11 +261,10 @@ public final class MediaRemoteHelperProvider: NowPlayingProvider {
 }
 
 /// A `LineBuffer` that can be fed from the pipe's reader thread.
-private final class LockedLineBuffer: @unchecked Sendable {
-    private let lock = NSLock()
-    private var buffer = LineBuffer()
+private final class LockedLineBuffer: Sendable {
+    private let buffer = Mutex(LineBuffer())
 
     func append(_ data: Data) -> [String] {
-        lock.withLock { buffer.append(data) }
+        buffer.withLock { $0.append(data) }
     }
 }

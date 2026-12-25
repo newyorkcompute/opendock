@@ -155,7 +155,7 @@ public final class PowerSourceMonitor {
         return (result, pluggedIn)
     }
 
-    private nonisolated static func makeSource(index: Int, description d: [String: Any]) -> PowerSource {
+    nonisolated static func makeSource(index: Int, description d: [String: Any]) -> PowerSource {
         let typeString = d[kIOPSTypeKey] as? String
         let transport = d[kIOPSTransportTypeKey] as? String
         let kind: PowerSource.Kind =
@@ -178,16 +178,22 @@ public final class PowerSourceMonitor {
             return value
         }
 
+        // Topping off at 100%, macOS can still say it's charging, with 0 minutes to go. That's
+        // full. Below 100%, 0 minutes is an estimate it hasn't worked out yet.
+        let isCharging = (d[kIOPSIsChargingKey] as? Bool) ?? false
+        let minutesToFull = minutes(kIOPSTimeToFullChargeKey)
+        let isToppedOff = isCharging && percentage == 100 && minutesToFull == 0
+
         return PowerSource(
             id: index,
             name: (d[kIOPSNameKey] as? String) ?? "Battery",
             kind: kind,
             percentage: percentage,
-            isCharging: (d[kIOPSIsChargingKey] as? Bool) ?? false,
-            isCharged: (d[kIOPSIsChargedKey] as? Bool) ?? false,
+            isCharging: isCharging,
+            isCharged: isToppedOff || (d[kIOPSIsChargedKey] as? Bool) ?? false,
             isOnExternalPower: (d[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue,
             minutesToEmpty: minutes(kIOPSTimeToEmptyKey),
-            minutesToFull: minutes(kIOPSTimeToFullChargeKey),
+            minutesToFull: minutesToFull == 0 ? nil : minutesToFull,
             health: d[kIOPSBatteryHealthKey] as? String,
             condition: (d[kIOPSBatteryHealthConditionKey] as? String)
         )

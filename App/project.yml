@@ -28,7 +28,8 @@ packages:
     path: ..
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
-    exactVersion: 2.10.0
+    # scripts/xcodeproj.sh reads this from Package.swift.
+    exactVersion: "${SPARKLE_VERSION}"
 
 fileGroups:
   - project.yml
@@ -38,6 +39,10 @@ settings:
     SWIFT_VERSION: "6.0"
     # Package.swift: .enableUpcomingFeature("ExistentialAny")
     SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: YES
+    # Package.swift: .enableUpcomingFeature("NonisolatedNonsendingByDefault") and
+    # .enableUpcomingFeature("InferIsolatedConformances")
+    SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT: YES
+    SWIFT_UPCOMING_FEATURE_INFER_ISOLATED_CONFORMANCES: YES
     # scripts/xcodeproj.sh sets this from OPENDOCK_SIGN_IDENTITY (or .env.local), the same
     # variable scripts/build-app.sh uses: "-" (ad hoc) by default, or a certificate such as
     # "OpenDock Dev" to keep permissions across builds. Nothing here needs a team.
@@ -66,12 +71,11 @@ targets:
     dependencies:
       - package: OpenDock
         product: OpenDockModules
-      # Sparkle.framework (Autoupdate, Updater.app, and the XPC services inside it).
+      # Sparkle.framework (Autoupdate, Updater.app, and the XPC services inside it). Xcode
+      # embeds a package's binary framework by itself; `embed: true` here fails the build.
       # scripts/build-app.sh copies the same framework for SwiftPM builds.
       - package: Sparkle
         product: Sparkle
-        embed: true
-        codeSign: true
       # The Now Playing helper is run inside /usr/bin/perl, never linked by the app. Copy it
       # to Contents/Frameworks/libOpenDockNowPlayingHelper.dylib, where
       # MediaRemoteHelperProvider.locateLibrary and scripts/build-app.sh agree it lives.

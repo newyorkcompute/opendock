@@ -63,7 +63,7 @@ struct StocksSettings {
     static let refreshMinutes = WidgetSettingKey(
         "refreshMinutes", type: .integer(1 ... 60), default: "5",
         summary:
-            "How often to fetch new quotes while the dock is visible, in minutes. A hidden dock fetches nothing, and no symbol is fetched more than once a minute."
+            "How often to fetch new quotes while the dock is visible, in minutes. A hidden dock fetches nothing, no symbol is fetched more than once a minute, and while its market is closed a symbol is fetched about once an hour."
     )
 
     static let schema = WidgetSettingsSchema([symbols, style, change, showChart, refreshMinutes])

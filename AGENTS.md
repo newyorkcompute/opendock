@@ -22,7 +22,7 @@ Don't commit a generated project or add an Xcode project of your own.
 | `Sources/DockShell` | The dock panel: `DockPanel`, `DockController` (frame math, auto-hide, magnification), views, drag and drop. |
 | `App/OpenDock` | The `@main` menu bar app, the AppKit-hosted Settings window, and menus. |
 | `App/Resources` | `Info.plist`, entitlements, app icon. |
-| `App/project.yml` | XcodeGen spec for the generated `App/OpenDock.xcodeproj`. Mirrors `ExistentialAny` and main-actor default isolation from `Package.swift`; new modules go in `Package.swift`'s `appModules` only. |
+| `App/project.yml` | XcodeGen spec for the generated `App/OpenDock.xcodeproj`. Mirrors the upcoming features and main-actor default isolation from `Package.swift`; new modules go in `Package.swift`'s `appModules` only. |
 | `Tests/DockCoreTests`, `Tests/SystemServicesTests`, `Tests/WidgetTests`, `Tests/ScriptedWidgetTests`, `Tests/DockShellTests` | Unit tests. `WidgetTests` also checks `docs/widgets.md` against the widget schemas. `ScriptedWidgetTests` covers the runtime; the tests that run JavaScript sit behind `#if canImport(JavaScriptCore)`. |
 | `scripts/` | `build-app.sh` wraps the SwiftPM binary into `build/OpenDock.app`. `docker-swift.sh` runs lint and the portable tests on Linux. |
 
@@ -42,7 +42,7 @@ Building needs macOS with Xcode 26 or later (Swift 6.2+, macOS 26 SDK).
 | `make lint` | Check formatting and lint rules, as CI does |
 | `make lint-scripts` | Check shell scripts and workflows (needs shellcheck and actionlint) |
 | `make coverage` | Unit tests plus line coverage per module; CI enforces the minimums in `scripts/coverage.py` |
-| `make xcodeproj` | Generate `App/OpenDock.xcodeproj` with XcodeGen (contributor convenience; CI doesn't use it) |
+| `make xcodeproj` | Generate `App/OpenDock.xcodeproj` with XcodeGen (contributor convenience; only the weekly Xcode 27 workflow builds it) |
 
 Before you open or update a PR, run `make format`, `make lint`, `make test`, and
 `make release-native`, and make sure none of them adds warnings. CI also builds with `-O`, and some compiler crashes only show up there.
@@ -62,6 +62,9 @@ App logs: `log stream --predicate 'subsystem == "com.newyorkcompute.opendock"' -
 - **Concurrency:** everything compiles under Swift 6 strict concurrency. UI targets
   (`DockWidgetKit`, `DockShell`, `Widgets/*`, `OpenDock`) use `.defaultIsolation(MainActor.self)`.
   `DockCore` and `SystemServices` don't, so mark UI-facing types there `@MainActor` explicitly.
+  Nonisolated async functions run on their caller's actor, so mark ones that do real work
+  (decoding, file or process I/O) `@concurrent`. Guard shared state with `Mutex`, not `NSLock`
+  and `@unchecked Sendable`.
 - **Observation:** `@Observable` only. No `ObservableObject`, `@Published`, or Combine.
 - **Effects:** no `onChange`, `onAppear`, `onDisappear`, `onReceive`, or `task` without a
   `// effect: why` comment above it; `make lint` checks. First try to compute the value, or to do

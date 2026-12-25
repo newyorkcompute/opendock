@@ -17,8 +17,9 @@ public extension EnvironmentValues {
     /// and tiles stack their content rather than lining it up (see `WidgetTile`).
     @Entry var dockEdge: DockSettings.Edge = .bottom
 
-    /// False while the dock is hidden off-screen. Widgets should pause expensive
-    /// polling and animations when this is false.
+    /// False while nobody can see the dock: it's hidden off-screen, a full-screen app covers
+    /// it, or the displays are asleep. Widgets should pause expensive polling and animations
+    /// when this is false.
     @Entry var dockIsVisible: Bool = true
 
     /// False while the welcome window is up on a fresh install. Widgets shouldn't ask for a
