@@ -209,13 +209,11 @@ struct FolderItemView: View {
     @Environment(\.dockEdge) private var edge
 
     @State private var showingContents = false
-    /// Notices items landing in the folder, which hops the icon once (see `FolderArrivals`).
-    @State private var watcher: FolderWatcher?
-    @State private var arrivals = FolderArrivals()
+    /// The icon's hop when items land in the folder.
     @State private var arrivalHop: LaunchBounce?
-    @State private var arrivalHopTask: Task<Void, Never>?
 
     private static let holdDuration = 0.4
+    private static let arrivalCheckInterval = Duration.seconds(2)
 
     var body: some View {
         DockBaselineStack {
@@ -226,12 +224,8 @@ struct FolderItemView: View {
             Color.clear.frame(width: 4, height: 4) // keep baseline aligned with apps
         }
         .contentShape(Rectangle())
-        .onAppear(perform: watchForArrivals)
-        .onDisappear(perform: stopWatchingForArrivals)
-        .onChange(of: folder.url) {
-            stopWatchingForArrivals()
-            watchForArrivals()
-        }
+        // effect: files land in the folder from outside the app, and only the drawn icon hops.
+        .task(id: folder.url) { await hopOnArrivals() }
         .gesture(
             // Exclusive, so letting go after the hold doesn't count as a click as well.
             LongPressGesture(minimumDuration: Self.holdDuration)
@@ -295,38 +289,32 @@ struct FolderItemView: View {
 
     // MARK: Arrivals
 
-    /// Watches the folder so the icon can hop when something lands in it, as Apple's Dock
-    /// bounces Downloads. Only how many entries the folder has is read (from the folder's
-    /// own metadata), never what they are: listing Downloads, Desktop, or Documents would
-    /// ask the user for access to it, and the dock shouldn't do that on its own.
-    private func watchForArrivals() {
-        guard watcher == nil, FolderListing.isBrowsable(folder.url) else { return }
-        arrivals = FolderArrivals()
-        if let count = entryCount { _ = arrivals.update(count: count, at: .now) }
-        watcher = FolderWatcher(url: folder.url) { folderChanged() }
-    }
-
-    private func stopWatchingForArrivals() {
-        watcher?.stop()
-        watcher = nil
-        arrivalHopTask?.cancel()
-        arrivalHopTask = nil
-        arrivalHop = nil
-    }
-
-    private func folderChanged() {
-        guard let count = entryCount, arrivals.update(count: count, at: .now) else { return }
-        // One hop: a launch bounce whose launch ended as it started.
-        arrivalHop = LaunchBounce(start: .now, launchEnd: .now)
-        arrivalHopTask?.cancel()
-        arrivalHopTask = Task {
-            try? await Task.sleep(for: .seconds(LaunchBounce.hopDuration))
-            guard !Task.isCancelled else { return }
-            arrivalHop = nil
+    /// Hops the icon once when something lands in the folder, as Apple's Dock bounces
+    /// Downloads, until the task is cancelled.
+    ///
+    /// It checks how many entries the folder has every couple of seconds. A `FolderWatcher`
+    /// would notice sooner, but it has to open the folder, and for Downloads, Desktop, or
+    /// Documents macOS then asks the user for access, blocking the app until they answer.
+    /// The dock shouldn't do that on its own, least of all at first launch.
+    private func hopOnArrivals() async {
+        guard FolderListing.isBrowsable(folder.url) else { return }
+        var arrivals = FolderArrivals()
+        while !Task.isCancelled {
+            if let count = await entryCount(), arrivals.update(count: count, at: .now) {
+                // One hop: a launch bounce whose launch ended as it started.
+                arrivalHop = LaunchBounce(start: .now, launchEnd: .now)
+                try? await Task.sleep(for: .seconds(LaunchBounce.hopDuration))
+                arrivalHop = nil
+            }
+            try? await Task.sleep(for: Self.arrivalCheckInterval, tolerance: .seconds(1))
         }
     }
 
-    private var entryCount: Int? { FolderArrivals.entryCount(of: folder.url) }
+    /// Off the main actor, since a folder on a network drive can be slow to answer.
+    private func entryCount() async -> Int? {
+        let url = folder.url
+        return await Task.detached(priority: .utility) { FolderArrivals.entryCount(of: url) }.value
+    }
 }
 
 // MARK: - Spacer
