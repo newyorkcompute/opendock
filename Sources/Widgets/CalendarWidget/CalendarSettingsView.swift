@@ -5,15 +5,15 @@ import SwiftUI
 /// Settings for one calendar tile.
 struct CalendarSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     var body: some View {
         Form {
-            Toggle("Show next event", isOn: updater.boolBinding(CalendarSettings.showNextEvent, in: $instance))
+            Toggle("Show next event", isOn: updater.boolBinding(CalendarSettings.showNextEvent, in: instance))
         }
     }
 }

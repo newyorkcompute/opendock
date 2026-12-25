@@ -30,28 +30,37 @@ public extension EnvironmentValues {
     @Entry var widgetUpdateSettings = WidgetSettingsUpdater.noop
 }
 
-/// Persists a widget instance's settings. Equatable by item ID so SwiftUI doesn't
-/// invalidate every widget whenever the environment is rebuilt.
+/// Persists changes to a widget instance's settings. Each change is applied to the settings
+/// as they are stored at that moment, so a view that was drawn a while ago can't undo what
+/// was changed somewhere else. Equatable by item ID so SwiftUI doesn't invalidate every
+/// widget whenever the environment is rebuilt.
 public struct WidgetSettingsUpdater: Equatable {
-    public let id: UUID
-    private let handler: @MainActor (WidgetInstance) -> Void
+    /// Changes the stored settings in place.
+    public typealias Edit = (inout [String: String]) -> Void
 
-    public init(id: UUID, handler: @escaping @MainActor (WidgetInstance) -> Void) {
+    public let id: UUID
+    private let handler: @MainActor (Edit) -> Void
+
+    public init(id: UUID, handler: @escaping @MainActor (Edit) -> Void) {
         self.id = id
         self.handler = handler
     }
 
-    public static let noop = WidgetSettingsUpdater(id: UUID(uuid: UUID_NULL)) { _ in }
-
-    public func callAsFunction(_ instance: WidgetInstance) {
-        handler(instance)
+    /// Saves to the widget with item ID `id` in the store's active profile.
+    public init(id: UUID, store: DockStore) {
+        self.init(id: id) { [store] edit in store.updateWidgetSettings(id: id, edit) }
     }
 
-    /// Convenience: copy `instance`, set one key, persist.
-    public func set(_ key: String, to value: String?, in instance: WidgetInstance) {
-        var copy = instance
-        copy.settings[key] = value
-        handler(copy)
+    public static let noop = WidgetSettingsUpdater(id: UUID(uuid: UUID_NULL)) { _ in }
+
+    /// Changes several keys at once. Touch only the keys that should change.
+    public func callAsFunction(_ edit: Edit) {
+        handler(edit)
+    }
+
+    /// Changes one key, or removes it when `value` is nil.
+    public func set(_ key: String, to value: String?) {
+        handler { $0[key] = value }
     }
 
     public static func == (lhs: WidgetSettingsUpdater, rhs: WidgetSettingsUpdater) -> Bool {
@@ -59,38 +68,28 @@ public struct WidgetSettingsUpdater: Equatable {
     }
 }
 
-// Bindings for settings views, which keep their instance in `@State` and persist each
-// change through the updater. Reads go through the key, so an invalid stored value shows
-// as the default.
+// Bindings for settings views, which are drawn again with the new instance after each
+// change. Reads go through the key, so an invalid stored value shows as the default.
 public extension WidgetSettingsUpdater {
-    func stringBinding(_ key: WidgetSettingKey, in instance: Binding<WidgetInstance>) -> Binding<String> {
+    func stringBinding(_ key: WidgetSettingKey, in instance: WidgetInstance) -> Binding<String> {
         Binding(
-            get: { key.value(in: instance.wrappedValue.settings) },
-            set: { newValue in
-                instance.wrappedValue.settings[key.name] = newValue
-                handler(instance.wrappedValue)
-            }
+            get: { key.value(in: instance.settings) },
+            set: { set(key.name, to: $0) }
         )
     }
 
-    func boolBinding(_ key: WidgetSettingKey, in instance: Binding<WidgetInstance>) -> Binding<Bool> {
+    func boolBinding(_ key: WidgetSettingKey, in instance: WidgetInstance) -> Binding<Bool> {
         Binding(
-            get: { key.boolValue(in: instance.wrappedValue.settings) },
-            set: { newValue in
-                instance.wrappedValue.settings[key.name] = newValue ? "true" : "false"
-                handler(instance.wrappedValue)
-            }
+            get: { key.boolValue(in: instance.settings) },
+            set: { set(key.name, to: $0 ? "true" : "false") }
         )
     }
 
     /// For an `.integer` key, in a `Stepper`.
-    func intBinding(_ key: WidgetSettingKey, in instance: Binding<WidgetInstance>) -> Binding<Int> {
+    func intBinding(_ key: WidgetSettingKey, in instance: WidgetInstance) -> Binding<Int> {
         Binding(
-            get: { key.intValue(in: instance.wrappedValue.settings) },
-            set: { newValue in
-                instance.wrappedValue.settings[key.name] = String(newValue)
-                handler(instance.wrappedValue)
-            }
+            get: { key.intValue(in: instance.settings) },
+            set: { set(key.name, to: String($0)) }
         )
     }
 
@@ -98,14 +97,11 @@ public extension WidgetSettingsUpdater {
     /// whose tags are `Choice` cases. A stored value that isn't one of them (including an
     /// empty "not set" default) reads as `fallback`.
     func choiceBinding<Choice: RawRepresentable>(
-        _ key: WidgetSettingKey, in instance: Binding<WidgetInstance>, default fallback: Choice
+        _ key: WidgetSettingKey, in instance: WidgetInstance, default fallback: Choice
     ) -> Binding<Choice> where Choice.RawValue == String {
         Binding(
-            get: { Choice(rawValue: key.value(in: instance.wrappedValue.settings)) ?? fallback },
-            set: { newValue in
-                instance.wrappedValue.settings[key.name] = newValue.rawValue
-                handler(instance.wrappedValue)
-            }
+            get: { Choice(rawValue: key.value(in: instance.settings)) ?? fallback },
+            set: { set(key.name, to: $0.rawValue) }
         )
     }
 }

@@ -96,6 +96,17 @@ public final class DockStore {
         updateProfile { $0.update(item) }
     }
 
+    /// Edits the stored settings of the widget with this item ID, leaving everything else about
+    /// it as it is now. Does nothing if the active profile has no such widget.
+    public func updateWidgetSettings(id: DockItem.ID, _ edit: (inout [String: String]) -> Void) {
+        guard var item = profile.item(id: id), var instance = item.widgetInstance else { return }
+        let before = instance.settings
+        edit(&instance.settings)
+        guard instance.settings != before else { return }
+        item.kind = .widget(instance)
+        updateItem(item)
+    }
+
     /// Adds an app unless it is already pinned. Returns whether anything changed.
     @discardableResult
     public func addApp(at url: URL) -> Bool {

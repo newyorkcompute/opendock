@@ -111,7 +111,7 @@ struct CountdownPopoutView: View {
     private var dateBinding: Binding<Date> {
         Binding(
             get: { settings.target ?? CountdownText.suggestedTarget() },
-            set: { updater.set(CountdownSettings.date.name, to: CountdownTarget.storageValue(for: $0), in: instance) }
+            set: { updater.set(CountdownSettings.date.name, to: CountdownTarget.storageValue(for: $0)) }
         )
     }
 }
@@ -119,10 +119,10 @@ struct CountdownPopoutView: View {
 /// Settings for one countdown tile: the date, its label, and the notification.
 struct CountdownSettingsView: View {
     @Environment(\.widgetUpdateSettings) private var updater
-    @State private var instance: WidgetInstance
+    private let instance: WidgetInstance
 
     init(instance: WidgetInstance) {
-        _instance = State(initialValue: instance)
+        self.instance = instance
     }
 
     private var settings: CountdownSettings { CountdownSettings(instance: instance) }
@@ -132,24 +132,20 @@ struct CountdownSettingsView: View {
             DatePicker("Counting down to", selection: dateBinding, displayedComponents: [.date, .hourAndMinute])
             if settings.target != nil {
                 Button("Clear Date") {
-                    instance.settings[CountdownSettings.date.name] = ""
-                    updater(instance)
+                    updater.set(CountdownSettings.date.name, to: "")
                 }
             }
 
-            WidgetTextSetting("Label", key: CountdownSettings.label, instance: $instance, prompt: Text("What it's for"))
+            WidgetTextSetting("Label", key: CountdownSettings.label, instance: instance, prompt: Text("What it's for"))
 
-            Toggle("Notify when it reaches zero", isOn: updater.boolBinding(CountdownSettings.notify, in: $instance))
+            Toggle("Notify when it reaches zero", isOn: updater.boolBinding(CountdownSettings.notify, in: instance))
         }
     }
 
     private var dateBinding: Binding<Date> {
         Binding(
             get: { settings.target ?? CountdownText.suggestedTarget() },
-            set: { newValue in
-                instance.settings[CountdownSettings.date.name] = CountdownTarget.storageValue(for: newValue)
-                updater(instance)
-            }
+            set: { updater.set(CountdownSettings.date.name, to: CountdownTarget.storageValue(for: $0)) }
         )
     }
 }
