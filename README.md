@@ -111,8 +111,8 @@ To check first that the zip was built by this repo's CI, run
 - Export and import your layout as JSON
 - Launch at login
 - Menu bar menu for showing and hiding the dock, adding items, and backups
-- A short welcome window on first launch, which can switch the starter apps for the ones
-  in Apple's Dock
+- Starts with the apps, folders, and spacers already in your Apple Dock, which it only reads
+- A short welcome window on first launch, which can switch those for a few common apps
 
 </details>
 

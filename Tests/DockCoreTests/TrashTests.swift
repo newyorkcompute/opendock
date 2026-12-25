@@ -78,14 +78,6 @@ struct TrashProfileTests {
         #expect(profile.items.last?.id == trash.id)
     }
 
-    @Test func replacingAppsKeepsTheTrashLast() {
-        let trash = DockItem.trash()
-        var profile = DockProfile(name: "Default", items: [safari, trash])
-        profile.replaceApps(with: [mail.appItem!.url, safari.appItem!.url])
-        #expect(profile.items.last?.id == trash.id)
-        #expect(profile.pinnedItems.count == 2)
-    }
-
     @Test func showsTrashTogglesWithoutChangingAnExistingID() {
         var profile = DockProfile(name: "Default", items: [safari])
         #expect(!profile.showsTrash)

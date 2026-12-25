@@ -79,7 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private static func loadStore() -> DockStore {
         SupportDirectory.adoptLegacyFiles()
-        return DockStore.load(from: .default(widgetSchemas: BuiltInWidgets.settingsSchemas))
+        return DockStore.load(
+            from: .default(widgetSchemas: BuiltInWidgets.settingsSchemas), appleDock: AppleDockLayout.read())
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
