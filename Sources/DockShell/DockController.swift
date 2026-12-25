@@ -94,6 +94,7 @@ public final class DockController {
     var activationObserver: (any NSObjectProtocol)?
     /// Notice what hides the dock from view (see `DockController+Obstructions.swift`).
     var obstructionObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
+    var occlusionCheckTask: Task<Void, Never>?
 
     private let log = Logger(subsystem: "com.newyorkcompute.opendock", category: "DockController")
 

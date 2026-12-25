@@ -26,6 +26,14 @@ extension DockController {
         observe(NSWorkspace.sessionDidBecomeActiveNotification, in: workspace) {
             $0.obstructions.remove(.sessionInactive)
         }
+        // Leaving a full-screen Space can also bring a new panel, whose first state may come
+        // without a notification.
+        let spaces = workspace.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkOcclusionSoon() }
+        }
+        obstructionObservers.append((workspace, spaces))
         // For any window, since the panel may be replaced; the handler looks at the current one.
         let token = NotificationCenter.default.addObserver(
             forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main
@@ -38,6 +46,7 @@ extension DockController {
     func removeObstructionObservers() {
         for observer in obstructionObservers { observer.center.removeObserver(observer.token) }
         obstructionObservers = []
+        occlusionCheckTask?.cancel()
         shellState.obstructions = []
     }
 
@@ -51,6 +60,16 @@ extension DockController {
             }
         }
         obstructionObservers.append((center, token))
+    }
+
+    /// Look at the window itself once a change of Space is over.
+    private func checkOcclusionSoon() {
+        occlusionCheckTask?.cancel()
+        occlusionCheckTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.occlusionMayHaveChanged()
+        }
     }
 
     private func occlusionMayHaveChanged() {
