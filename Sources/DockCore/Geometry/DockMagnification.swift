@@ -190,6 +190,15 @@ public enum DockMagnification {
         return scale - 1 < 0.001 ? 1 : scale
     }
 
+    /// How far apart the scales are that a widget tile is laid out at while its size is changing.
+    public static let tileScaleStep = 0.05
+
+    /// The scale to lay a widget tile out at while it's on its way through `scale`: the nearest
+    /// step, so at most half a step away. Resting tiles stay at exactly 1.
+    public static func steppedTileScale(_ scale: Double) -> Double {
+        1 + ((scale - 1) / tileScaleStep).rounded() * tileScaleStep
+    }
+
     /// The resting size of content that is laid out again at each magnified size (widget
     /// tiles), so its slot keeps its resting width while it's magnified and the dock never
     /// resizes. The content's natural size is its resting size only while it's drawn at

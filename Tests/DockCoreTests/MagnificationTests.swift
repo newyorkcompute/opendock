@@ -232,6 +232,21 @@ struct MagnificationTests {
         #expect(DockMagnification.tileScale(height: 40, iconSize: 48) == 1)
     }
 
+    @Test func tilesAreLaidOutAtTheNearestStep() {
+        let step = DockMagnification.tileScaleStep
+        #expect(DockMagnification.steppedTileScale(1) == 1)
+        #expect(DockMagnification.steppedTileScale(1 + step * 0.4) == 1)
+        #expect(abs(DockMagnification.steppedTileScale(1 + step * 0.6) - (1 + step)) < 1e-9)
+        #expect(abs(DockMagnification.steppedTileScale(1 + step * 3) - (1 + step * 3)) < 1e-9)
+        var last = 1.0
+        for scale in stride(from: 1.0, through: 1.6, by: 0.001) {
+            let stepped = DockMagnification.steppedTileScale(scale)
+            #expect(abs(stepped - scale) <= step / 2 + 1e-9, "at \(scale)")
+            #expect(stepped >= last, "at \(scale)")
+            last = stepped
+        }
+    }
+
     // MARK: Resting size of re-laid-out tiles
 
     @Test func restingSizeIsKeptWhileMagnified() {
