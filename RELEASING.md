@@ -151,7 +151,11 @@ to having no Dock icon.
 `SUFeedURL` is `https://github.com/newyorkcompute/opendock/releases/latest/download/appcast.xml`,
 which is the `appcast.xml` asset on the latest non-prerelease. Pre-release tags still upload
 an appcast, but GitHub's `latest` URL skips pre-releases, so stable installs are not offered
-a beta. The private EdDSA key is never committed. `SUPublicEDKey` is stamped at build time.
+a beta. The private EdDSA key is never committed. `SUPublicEDKey` is stamped at build time,
+together with `SURequireSignedFeed` and `SUVerifyUpdateBeforeExtraction`: installed copies only
+accept an `appcast.xml` signed with the same key, so someone who can change a release's files
+can't point them at an older version or other release notes. Don't edit `appcast.xml` by hand;
+that breaks its signature.
 
 The app is not sandboxed, so Sparkle's Installer and Downloader XPC services stay off
 (`SUEnableInstallerLauncherService` and `SUEnableDownloaderService` are not set). The

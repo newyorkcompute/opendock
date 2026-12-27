@@ -131,6 +131,11 @@ stamp_sparkle_public_key() {
     [[ "$public_key" =~ $pattern ]] \
         || { echo "SPARKLE_PUBLIC_ED_KEY is not base64" >&2; exit 1; }
     plutil -replace SUPublicEDKey -string "$public_key" "$plist"
+    # Sparkle refuses to start with these but no key, so they aren't in Info.plist. The first
+    # makes installed copies refuse an appcast that isn't signed; the second checks an update's
+    # signature before unpacking it.
+    plutil -replace SURequireSignedFeed -bool true "$plist"
+    plutil -replace SUVerifyUpdateBeforeExtraction -bool true "$plist"
 }
 
 # The SwiftPM binary loads Sparkle via @rpath. Point that at Contents/Frameworks and drop
@@ -187,6 +192,11 @@ verify_sparkle_bundle() {
         # shellcheck disable=SC2016 # The literal placeholder from Info.plist.
         [[ -n "$key" && "$key" != '$(SPARKLE_PUBLIC_ED_KEY)' ]] \
             || { echo "SUPublicEDKey is empty or unsubstituted" >&2; exit 1; }
+        local required_key
+        for required_key in SURequireSignedFeed SUVerifyUpdateBeforeExtraction; do
+            [[ "$(plutil -extract "$required_key" raw -o - "$plist")" == true ]] \
+                || { echo "$required_key must be true in a build that can update" >&2; exit 1; }
+        done
     fi
     local sandbox_key
     for sandbox_key in SUEnableInstallerLauncherService SUEnableDownloaderService; do
