@@ -233,6 +233,23 @@ struct InstallerTests {
         #expect(try ScriptedWidgetPackage.load(from: installed.directory).script == script)
     }
 
+    @Test func installsOnlyWhatWasApproved() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let source = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        let approved = try ScriptedWidgetInstaller.inspect(source, into: widgets).manifest
+        let manifest = source.appendingPathComponent("manifest.json")
+        let original = try Data(contentsOf: manifest)
+        try Data(SampleWidget.manifest(id: "com.example.other").utf8).write(to: manifest)
+        #expect(
+            throws: ScriptedWidgetError.installFailed("The widget changed while you were looking at it. Add it again.")
+        ) { try ScriptedWidgetInstaller.install(from: source, into: widgets, approved: approved) }
+        #expect(!FileManager.default.fileExists(atPath: widgets.path))
+        try original.write(to: manifest)
+        #expect(
+            try ScriptedWidgetInstaller.install(from: source, into: widgets, approved: approved).manifest == approved)
+    }
+
     @Test func reinstallingFromItsOwnFolderKeepsIt() throws {
         let root = try SampleWidget.makeTemporaryDirectory()
         let widgets = root.appendingPathComponent("Widgets", isDirectory: true)

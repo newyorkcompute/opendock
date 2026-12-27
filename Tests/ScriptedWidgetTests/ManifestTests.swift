@@ -1,7 +1,8 @@
 import DockCore
 import Foundation
-import ScriptedWidgetRuntime
 import Testing
+
+@testable import ScriptedWidgetRuntime
 
 @Suite("Scripted widget manifest")
 struct ManifestTests {
@@ -195,10 +196,40 @@ struct ManifestTests {
         #expect(failure(setting(#"{"key": "a", "type": "bool", "default": true}"#)) == .missingSummary(key: "a"))
     }
 
+    /// These texts sit beside the permissions in the install sheet.
+    @Test(
+        arguments: [
+            ("name", String(repeating: "a", count: 81), ScriptedManifestError.textTooLong("name", limit: 80)),
+            ("summary", String(repeating: "a", count: 301), .textTooLong("summary", limit: 300)),
+            ("name", "a" + String(repeating: "\u{301}", count: 200), .textTooLong("name", limit: 80)),
+            ("version", #"1\n\nIt doesn't ask for anything."#, .controlCharacters("version")),
+            ("author", #"a\u202Eb"#, .controlCharacters("author")),
+            ("summary", #"a\u2028b"#, .controlCharacters("summary")),
+        ])
+    func refusesTextThatCouldHideThePermissions(field: String, value: String, error: ScriptedManifestError) {
+        var fields = ["name": "Test", "version": "1", "summary": "Tests.", "author": "Al"]
+        fields[field] = value
+        let texts = fields.map { #""\#($0.key)": "\#($0.value)""# }.joined(separator: ", ")
+        #expect(failure(#"{"apiVersion": 1, "id": "com.example.test", \#(texts)}"#) == error)
+    }
+
+    @Test func refusesTooManyHosts() {
+        let hosts = (0 ..< 33).map { #""h\#($0).example.com""# }.joined(separator: ", ")
+        let json =
+            #"{"apiVersion": 1, "id": "com.example.test", "name": "T", "version": "1", "summary": "T.", "#
+            + #""permissions": {"network": [\#(hosts)]}}"#
+        #expect(failure(json) == .tooManyEntries("permissions.network", limit: 32))
+    }
+
+    @Test func allowsEmojiAndOtherScripts() {
+        #expect(ScriptedWidgetManifest.isOneLine("Família 👨‍👩‍👧 שלום 天気"))
+    }
+
     @Test func errorsReadAsSentences() {
         for error in [
             ScriptedManifestError.unsupportedAPIVersion(3), .invalidID("x"), .reservedSettingKey("package"),
             .invalidSettingRange(key: "a"), .unknownPermission("clipboard"), .malformed("missing \"id\""),
+            .textTooLong("name", limit: 80), .controlCharacters("name"), .tooManyEntries("settings", limit: 100),
         ] {
             #expect(error.description.hasSuffix("."), "\(error)")
         }

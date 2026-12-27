@@ -81,6 +81,7 @@ public struct ScriptedWidgetManifest: Equatable, Sendable {
             throw .missingField(field)
         }
         guard Self.isValidRelativePath(main) else { throw .invalidMainPath(main) }
+        try validateText()
 
         var seen: Set<String> = []
         for definition in settings {
@@ -101,6 +102,55 @@ public struct ScriptedWidgetManifest: Equatable, Sendable {
         }
         for host in permissions.networkHosts {
             guard ScriptedHostAllowList.isValidPattern(host) else { throw .invalidHostPattern(host) }
+        }
+    }
+
+    /// Longest texts, and most entries, a manifest may have.
+    enum TextLimit {
+        static let name = 80
+        static let version = 40
+        static let author = 100
+        static let summary = 300
+        static let hosts = 32
+        static let shortcuts = 32
+        static let settings = 100
+    }
+
+    /// The install sheet shows these texts next to the permissions. Without limits a widget
+    /// could push its permissions out of sight, or fake a line saying it has none.
+    private func validateText() throws(ScriptedManifestError) {
+        var texts = [
+            ("name", name, TextLimit.name), ("version", version, TextLimit.version),
+            ("summary", summary, TextLimit.summary), ("author", author ?? "", TextLimit.author),
+        ]
+        for definition in settings {
+            texts.append(("settings.\(definition.key.name).title", definition.title, TextLimit.name))
+            texts.append(("settings.\(definition.key.name).summary", definition.key.summary, TextLimit.summary))
+        }
+        for shortcut in permissions.shortcuts ?? [] {
+            texts.append(("permissions.shortcuts", shortcut, TextLimit.name))
+        }
+        for (field, text, limit) in texts {
+            // Scalars, since one character can carry any number of combining marks.
+            guard text.unicodeScalars.count <= limit else { throw .textTooLong(field, limit: limit) }
+            guard Self.isOneLine(text) else { throw .controlCharacters(field) }
+        }
+        for (field, count, limit) in [
+            ("permissions.network", permissions.networkHosts.count, TextLimit.hosts),
+            ("permissions.shortcuts", permissions.shortcuts?.count ?? 0, TextLimit.shortcuts),
+            ("settings", settings.count, TextLimit.settings),
+        ] where count > limit {
+            throw .tooManyEntries(field, limit: limit)
+        }
+    }
+
+    /// No line breaks, control characters, or characters that reorder the text around them.
+    static func isOneLine(_ text: String) -> Bool {
+        text.unicodeScalars.allSatisfy { scalar in
+            switch scalar.properties.generalCategory {
+            case .control, .lineSeparator, .paragraphSeparator: false
+            default: !(0x202A ... 0x202E).contains(scalar.value) && !(0x2066 ... 0x2069).contains(scalar.value)
+            }
         }
     }
 
@@ -264,6 +314,9 @@ public enum ScriptedManifestError: Error, Equatable, Sendable, CustomStringConve
     case unknownPermission(String)
     case invalidPermission(String)
     case invalidHostPattern(String)
+    case textTooLong(String, limit: Int)
+    case controlCharacters(String)
+    case tooManyEntries(String, limit: Int)
 
     public var description: String {
         switch self {
@@ -305,6 +358,12 @@ public enum ScriptedManifestError: Error, Equatable, Sendable, CustomStringConve
             return "permission \"\(name)\" has the wrong shape; see docs/scripted-widgets.md."
         case let .invalidHostPattern(pattern):
             return "permission \"network\" lists \"\(pattern)\", which isn't a host or a *.domain pattern."
+        case let .textTooLong(field, limit):
+            return "\"\(field)\" is too long; the most is \(limit) characters."
+        case let .controlCharacters(field):
+            return "\"\(field)\" has a line break or another character that can't be shown."
+        case let .tooManyEntries(field, limit):
+            return "\"\(field)\" has too many entries; the most is \(limit)."
         }
     }
 }

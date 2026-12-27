@@ -69,11 +69,12 @@ public final class ScriptedWidgetLibrary {
     }
 
     /// Copies a folder or zip into the Widgets directory. Returns the installed id, or nil
-    /// when it failed (the reason is in ``errorLog``).
+    /// when it failed (the reason is in ``errorLog``). It fails when the manifest is no longer
+    /// `approved`, the one the user agreed to.
     @discardableResult
-    public func install(from url: URL) -> String? {
+    public func install(from url: URL, approved: ScriptedWidgetManifest? = nil) -> String? {
         do {
-            let package = try ScriptedWidgetInstaller.install(from: url, into: directory)
+            let package = try ScriptedWidgetInstaller.install(from: url, into: directory, approved: approved)
             reload()
             return package.id
         } catch {

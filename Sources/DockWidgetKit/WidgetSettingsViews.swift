@@ -11,7 +11,7 @@ import SwiftUI
 /// WidgetTextSetting("Label", key: ClockSettings.label, instance: instance)
 /// ```
 public struct WidgetTextSetting: View {
-    private let title: LocalizedStringKey
+    private let title: Text
     private let key: WidgetSettingKey
     private let instance: WidgetInstance
     private let prompt: Text?
@@ -28,6 +28,17 @@ public struct WidgetTextSetting: View {
     public init(
         _ title: LocalizedStringKey, key: WidgetSettingKey, instance: WidgetInstance, prompt: Text? = nil
     ) {
+        self.init(title: Text(title), key: key, instance: instance, prompt: prompt)
+    }
+
+    /// A label shown as it is, without Markdown or translation, for text that isn't ours.
+    public init(
+        verbatim title: String, key: WidgetSettingKey, instance: WidgetInstance, prompt: Text? = nil
+    ) {
+        self.init(title: Text(verbatim: title), key: key, instance: instance, prompt: prompt)
+    }
+
+    private init(title: Text, key: WidgetSettingKey, instance: WidgetInstance, prompt: Text?) {
         self.title = title
         self.key = key
         self.instance = instance
@@ -35,7 +46,7 @@ public struct WidgetTextSetting: View {
     }
 
     public var body: some View {
-        TextField(title, text: Binding(get: { draft ?? stored }, set: { draft = $0 }), prompt: prompt)
+        TextField(text: Binding(get: { draft ?? stored }, set: { draft = $0 }), prompt: prompt) { title }
             .onSubmit(commit)
             // effect: closing the settings doesn't submit the field, and what was typed should still be
             // saved.
