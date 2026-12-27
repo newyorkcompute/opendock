@@ -226,7 +226,7 @@ struct OpenMeteoForecastResponse: Decodable {
             time: Date(timeIntervalSince1970: current.time),
             temperatureCelsius: current.temperature2m,
             apparentTemperatureCelsius: current.apparentTemperature,
-            humidity: current.relativeHumidity2m.map { Int($0.rounded()) },
+            humidity: current.relativeHumidity2m.map { Int(min(max(0, $0), 100).rounded()) },
             windSpeedKilometersPerHour: current.windSpeed10m,
             condition: WeatherCondition(wmoCode: current.weatherCode ?? -1),
             isDay: (current.isDay ?? 1) != 0

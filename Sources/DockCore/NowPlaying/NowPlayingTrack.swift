@@ -104,9 +104,13 @@ public enum NowPlayingCommand: String, Sendable, CaseIterable {
 
 /// Text formatting shared by the tile and the popout.
 public enum NowPlayingFormatting {
+    /// The longest time shown. Any web page that plays audio chooses its own length, and
+    /// turning a number too big for `Int` into one stops the app.
+    static let longestTime: TimeInterval = 999 * 3600 + 59 * 60 + 59
+
     /// "0:07", "3:05" or "1:02:33".
     public static func time(_ seconds: TimeInterval) -> String {
-        let total = Int(max(0, seconds).rounded(.down))
+        let total = Int(min(max(0, seconds), longestTime).rounded(.down))
         let hours = total / 3600
         let minutes = (total % 3600) / 60
         let secs = total % 60
