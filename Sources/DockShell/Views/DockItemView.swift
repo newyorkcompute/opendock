@@ -372,7 +372,7 @@ struct WidgetItemView: View {
 
     var body: some View {
         MagnifiedWidgetTile(itemID: item.id, content: registry.view(for: instance), updater: updater)
-            .padding(edge.facingSide, 6) // keep baseline aligned with apps
+            .padding(edge.facingSide, DockRowMetrics.indicatorRoom) // keep baseline aligned with apps
             .contentShape(Rectangle())
             .onTapGesture {
                 guard hasPopout else { return }

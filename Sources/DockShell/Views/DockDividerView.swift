@@ -9,13 +9,14 @@ struct DockDivider: View {
 
     var body: some View {
         let line = edge.axis.size(length: 1, thickness: iconSize * 0.8)
-        // As thick as an app item (icon plus running indicator), so the line sits
-        // centered on the row of icons.
-        let slot = edge.axis.size(length: max(12, iconSize * 0.3), thickness: iconSize + 6)
+        // As thick as an icon, with an app item's room for the running indicator, so the line
+        // sits centered on the row of icons.
+        let slot = edge.axis.size(length: max(12, iconSize * 0.3), thickness: iconSize)
         Capsule()
             .fill(.primary.opacity(0.22))
             .frame(width: line.width, height: line.height)
             .frame(width: slot.width, height: slot.height)
+            .padding(edge.facingSide, DockRowMetrics.indicatorRoom)
             .contentShape(Rectangle())
     }
 }

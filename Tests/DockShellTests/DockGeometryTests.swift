@@ -1,5 +1,6 @@
 import AppKit
 import DockCore
+import DockWidgetKit
 import SwiftUI
 import Testing
 
@@ -64,6 +65,45 @@ struct DockGeometryTests {
             let divider = frames[Self.dividerIndex]
             #expect(item(at: (divider.lowerBound + divider.upperBound) / 2) == nil)
             #expect(item(at: (frames[4].lowerBound + frames[4].upperBound) / 2) == Self.ids[4])
+        }
+    }
+
+    /// The room for the running indicator must not push the icons off the middle of the dock.
+    @Test(arguments: [DockSettings.Edge.bottom, .left, .right], [32, 48, 96] as [Double])
+    func iconsAreCenteredAcrossTheDock(edge: DockSettings.Edge, iconSize: Double) throws {
+        var settings = DockSettings()
+        settings.edge = edge
+        settings.iconSize = iconSize
+        let metrics = DockRowMetrics(settings: settings)
+        let geometry = DockGeometry()
+        let layout = DockMagnifyingLayout(
+            metrics: metrics, pointer: nil, selectedID: nil, amount: 0, hoveredID: nil,
+            draggedID: nil, gap: DockDropGap(), visibleLength: 2000, geometry: geometry)
+        let row = layout {
+            DockBaselineStack {
+                Color.clear.frame(width: iconSize, height: iconSize)
+            } indicator: {
+                Color.clear.frame(width: 4, height: 4)
+            }
+            .dockLayoutRole(.item(Self.ids[0], growth: 1, hoverable: true))
+            DockDivider()
+                .dockLayoutRole(.item(Self.ids[1], growth: 0, hoverable: false))
+        }
+        .environment(\.dockEdge, edge)
+        .environment(\.dockIconSize, iconSize)
+        let view = NSHostingView(rootView: row)
+        view.frame.size = view.fittingSize
+        view.layoutSubtreeIfNeeded()
+
+        let space = DockEdgeSpace(edge: edge, bounds: CGRect(origin: .zero, size: view.frame.size))
+        try #require(geometry.itemFrames.count == 2)
+        for item in geometry.itemFrames {
+            // An item is its icon and, on the side toward the screen edge, the indicator's room.
+            let near = space.nearDepth(of: item.frame) + DockRowMetrics.indicatorRoom - metrics.edgeInset
+            // At rest, the hit zone ends at the surface's far side.
+            let far = space.farDepth(of: geometry.hitZone) - space.farDepth(of: item.frame)
+            #expect(near == far)
+            #expect(edge.axis.thickness(of: item.frame.size) == iconSize + DockRowMetrics.indicatorRoom)
         }
     }
 }
