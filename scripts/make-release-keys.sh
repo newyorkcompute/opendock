@@ -2,7 +2,7 @@
 # Creates the keys a release needs when there's no Apple Developer ID. Run it once, on a Mac.
 #
 #   scripts/make-release-keys.sh              # writes the keys to ~/.opendock-release-keys
-#   scripts/make-release-keys.sh --upload     # also saves them as GitHub Actions secrets (needs gh)
+#   scripts/make-release-keys.sh --upload     # also saves them in the `release` environment (needs gh)
 #   scripts/make-release-keys.sh --dir <dir>  # writes them somewhere else
 #
 #   SELF_SIGNED_CERT_P12       a self-signed code-signing certificate. Ad-hoc signatures change
@@ -19,6 +19,8 @@ set -euo pipefail
 
 DIR="$HOME/.opendock-release-keys"
 REPO="newyorkcompute/opendock"
+# Only release runs can read this environment's secrets. Any workflow can read repository secrets.
+ENVIRONMENT="release"
 UPLOAD=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -82,10 +84,10 @@ fi
 
 if [[ "$UPLOAD" == 1 ]]; then
     for name in "${NAMES[@]}"; do
-        tr -d '\n' < "$DIR/$name" | gh secret set "$name" --repo "$REPO"
+        tr -d '\n' < "$DIR/$name" | gh secret set "$name" --repo "$REPO" --env "$ENVIRONMENT"
     done
-    echo "✓ secrets saved on $REPO"
+    echo "✓ secrets saved in the $ENVIRONMENT environment on $REPO"
 else
-    echo "Next: scripts/make-release-keys.sh --upload saves them as Actions secrets on $REPO."
+    echo "Next: scripts/make-release-keys.sh --upload saves them in the $ENVIRONMENT environment on $REPO."
 fi
 echo "Back up $DIR somewhere private, and never commit it."

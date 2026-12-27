@@ -8,6 +8,9 @@ name: Release
 # or released. Pull requests build without the release keys, since nobody has reviewed their
 # code yet; ci.yml tests signing with throwaway keys.
 #
+# The keys are secrets of the `release` environment, which only `v*` tags and main can use, and
+# only once a reviewer approves the run. Manual runs on other branches build without them.
+#
 # Signing and notarization run only when their secrets exist (see RELEASING.md);
 # without them the app is signed with the self-signed certificate
 # from scripts/make-release-keys.sh, or ad hoc when that is missing too. Sparkle's appcast is signed only when
@@ -46,6 +49,8 @@ jobs:
     name: Build universal app
     runs-on: macos-26
     timeout-minutes: 60
+    # Empty means no environment, so those runs don't wait for approval and get no keys.
+    environment: ${{ (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}

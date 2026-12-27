@@ -16,8 +16,10 @@ Release with the zip, its SHA-256 checksum, and auto-generated notes.
    ```
 
    A tag with a suffix, like `v0.2.0-beta.1`, publishes a pre-release.
-3. Watch the run under **Actions > Release**. When it finishes, the release appears under
-   **Releases** with `OpenDock-<version>.zip` and `OpenDock-<version>.zip.sha256`.
+3. Open the run under **Actions > Release** and approve it with **Review deployments**. It
+   waits for that before it can use the [release keys](#where-the-keys-are-stored). When it
+   finishes, the release appears under **Releases** with `OpenDock-<version>.zip` and
+   `OpenDock-<version>.zip.sha256`.
 
 The tag sets `CFBundleShortVersionString` (`v0.2.0-beta.1` becomes `0.2.0`; the suffix only
 appears in the zip name and the release title). `CFBundleVersion` is the commit count, so it
@@ -31,6 +33,9 @@ on any branch, optionally with a version. Pull requests that touch the workflow 
 every pull request, except notarizing, which needs a manual run or a tag. A dry run does the
 same build and uploads the zip and checksum as a workflow artifact instead of creating a
 release. It doesn't attest the zip, so only released zips have attestations.
+
+A manual run on `main` uses the release keys, so it waits for approval like a release does.
+Runs on other branches, and pull requests, build an ad-hoc signed app without the keys.
 
 ## Verifying a download
 
@@ -76,6 +81,15 @@ make dist
 
 ## Signing and notarization
 
+### Where the keys are stored
+
+The signing, notarization, and Sparkle keys are secrets of the `release` environment
+(**Settings > Environments > release**). Only `v*` tags and `main` can use it, and a reviewer
+has to approve each run. Don't save them as repository secrets: any workflow on any branch
+can read those. Only repository admins can create or move `v*` tags.
+
+### First launch
+
 Until the project has an Apple Developer ID, releases are **not notarized**, so Gatekeeper
 blocks them on first launch. Users have to either:
 
@@ -95,7 +109,7 @@ scripts/make-release-keys.sh --upload
 ```
 
 It creates a self-signed certificate and the [Sparkle key](#automatic-updates-sparkle), keeps
-them in `~/.opendock-release-keys`, and saves them as the Actions secrets
+them in `~/.opendock-release-keys`, and saves them in the `release` environment as the secrets
 `SELF_SIGNED_CERT_P12`, `SELF_SIGNED_CERT_PASSWORD`, and `SPARKLE_PRIVATE_KEY`. Back that
 folder up somewhere private.
 
@@ -106,8 +120,8 @@ the first release: a release without the Sparkle key can't update itself.
 
 ### With a Developer ID
 
-The workflow signs and notarizes as soon as these repository secrets exist
-(**Settings > Secrets and variables > Actions**); no workflow changes are needed. Without
+The workflow signs and notarizes as soon as these secrets exist in the `release` environment
+(**Settings > Environments > release**); no workflow changes are needed. Without
 them, those steps are skipped.
 
 | Secret | Value |
@@ -179,8 +193,8 @@ private key to a file (one base64 line), then delete the file after copying it:
 .build/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle-private-key.txt
 ```
 
-Add the file's contents as the Actions secret `SPARKLE_PRIVATE_KEY`
-(**Settings > Secrets and variables > Actions > Secrets**). Do not commit the file.
+Add the file's contents as the secret `SPARKLE_PRIVATE_KEY` in the `release` environment
+(**Settings > Environments > release**). Do not commit the file.
 The same tool with `-p` prints the public key again later.
 
 Release builds derive `SUPublicEDKey` from that secret and stamp it into Info.plist, so the
