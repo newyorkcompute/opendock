@@ -50,10 +50,14 @@ struct ClockPopoutView: View {
     }
 }
 
-/// A compact month grid. Weekday order follows the user's locale.
+/// A compact month grid, with buttons to look at other months. Weekday order follows the
+/// user's locale.
 private struct MonthGrid: View {
     let now: Date
     let timeZone: TimeZone
+
+    /// Months from the current one. Each opening of the popover starts at the current month.
+    @State private var offset = 0
 
     private var calendar: Calendar {
         var calendar = Calendar.current
@@ -67,45 +71,66 @@ private struct MonthGrid: View {
         return Array(symbols[offset...] + symbols[..<offset])
     }
 
-    /// Day numbers for the month, with `nil` padding before the first day.
-    private var cells: [Int?] {
-        let calendar = calendar
-        guard let monthStart = calendar.dateInterval(of: .month, for: now)?.start,
-            let days = calendar.range(of: .day, in: .month, for: now)
-        else { return [] }
-        let weekday = calendar.component(.weekday, from: monthStart)
-        let leading = (weekday - calendar.firstWeekday + 7) % 7
-        return Array(repeating: nil, count: leading) + days.map { Optional($0) }
-    }
-
     var body: some View {
-        let today = calendar.component(.day, from: now)
+        let month = CalendarMonth(offset: offset, from: now, calendar: calendar)
         VStack(spacing: 4) {
-            Text(now.formatted(Date.FormatStyle(timeZone: timeZone).month(.wide).year()))
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
+            header(month)
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                 }
-                ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
+                ForEach(Array(month.cells.enumerated()), id: \.offset) { _, day in
                     if let day {
+                        let isToday = day == month.today
                         Text("\(day)")
                             .font(.callout)
                             .monospacedDigit()
-                            .foregroundStyle(day == today ? Color.white : Color.primary)
+                            .foregroundStyle(isToday ? Color.white : Color.primary)
                             .frame(width: 28, height: 24)
                             .background {
-                                if day == today { Circle().fill(Color.accentColor) }
+                                if isToday { Circle().fill(Color.accentColor) }
                             }
-                            .accessibilityLabel(day == today ? "Today, \(day)" : "\(day)")
-                            .accessibilityAddTraits(day == today ? .isSelected : [])
+                            .accessibilityLabel(isToday ? "Today, \(day)" : "\(day)")
+                            .accessibilityAddTraits(isToday ? .isSelected : [])
                     } else {
                         Color.clear.frame(height: 24).accessibilityHidden(true)
                     }
                 }
             }
         }
+    }
+
+    private func header(_ month: CalendarMonth) -> some View {
+        HStack(spacing: 2) {
+            Button {
+                offset = 0
+            } label: {
+                Text(month.start.formatted(Date.FormatStyle(timeZone: timeZone).month(.wide).year()))
+                    .font(.subheadline.weight(.semibold))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .help("Show the current month")
+            .accessibilityHint("Shows the current month")
+            Spacer(minLength: 0)
+            stepButton("Previous month", symbol: "chevron.backward", by: -1)
+            stepButton("Next month", symbol: "chevron.forward", by: 1)
+        }
+    }
+
+    private func stepButton(_ title: String, symbol: String, by months: Int) -> some View {
+        Button {
+            offset += months
+        } label: {
+            Image(systemName: symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 24, height: 20)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
     }
 }

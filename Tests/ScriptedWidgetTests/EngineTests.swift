@@ -1,6 +1,7 @@
 #if canImport(JavaScriptCore)
     import Foundation
     import ScriptedWidgetRuntime
+    import Synchronization
     import Testing
 
     /// The JavaScriptCore engine, against the `hello` sample and small scripts written here.
@@ -454,6 +455,63 @@
             let started = Date()
             #expect(await failure { _ = try await engine.update(settings: [:]) } == .timedOut(.update, limit: 0.4))
             #expect(Date().timeIntervalSince(started) < 3)
+        }
+
+        /// `Examples/Widgets/github-stars`, copied so its storage starts empty, with `respond` as GitHub.
+        private func gitHubStars(
+            _ respond: @escaping @Sendable (ScriptedHTTPRequest) -> ScriptedHTTPResponse
+        ) async throws -> (engine: ScriptedWidgetEngine, transport: FakeTransport) {
+            let copy = try SampleWidget.makeTemporaryDirectory().appendingPathComponent("github-stars")
+            try FileManager.default.copyItem(
+                at: SampleWidget.repoURL.appendingPathComponent("Examples/Widgets/github-stars"), to: copy)
+            let transport = FakeTransport(respond)
+            let engine = ScriptedWidgetEngine(package: try .load(from: copy), transport: transport)
+            try await engine.load()
+            return (engine, transport)
+        }
+
+        /// What the tile says after an update at `now`.
+        private func label(
+            _ engine: ScriptedWidgetEngine, repository: String = "apple/swift", now: Date
+        ) async throws -> String? {
+            let settings = ["repository": repository]
+            let data = try await engine.update(settings: settings, now: now).value
+            let locale = Locale(identifier: "en_US")
+            return try await engine.render(settings: settings, now: now, locale: locale, dataJSON: data).value
+                .accessibilityLabel
+        }
+
+        @Test func gitHubStarsKeepsTheLastCountAndWaitsBetweenRequests() async throws {
+            let requests = Mutex(0)
+            let (engine, transport) = try await gitHubStars { _ in
+                let first = requests.withLock { count in
+                    count += 1
+                    return count == 1
+                }
+                return first
+                    ? ScriptedHTTPResponse(status: 200, headers: [:], body: Data(#"{"stargazers_count": 1234}"#.utf8))
+                    : ScriptedHTTPResponse(status: 403, headers: [:], body: Data("{}".utf8))
+            }
+            let count = "apple/swift, 1,234 GitHub stars"
+            #expect(try await label(engine, now: Self.noon) == count)
+            #expect(transport.calls.map(\.url.absoluteString) == ["https://api.github.com/repos/apple/swift"])
+            // The dock comes back on screen a minute later: no new request.
+            #expect(try await label(engine, now: Self.noon + 60) == count)
+            #expect(transport.calls.count == 1)
+            // GitHub refuses the next one, and the count stays.
+            #expect(try await label(engine, now: Self.noon + 901) == count)
+            #expect(transport.calls.count == 2)
+        }
+
+        @Test func gitHubStarsExplainsAMistypedRepository() async throws {
+            let (engine, transport) = try await gitHubStars { _ in
+                ScriptedHTTPResponse(status: 404, headers: [:], body: Data("{}".utf8))
+            }
+            let missing = try await label(engine, repository: "apple/swfit", now: Self.noon)
+            #expect(missing == "GitHub stars for apple/swfit: Repository not found")
+            let malformed = try await label(engine, repository: "swift", now: Self.noon)
+            #expect(malformed == "GitHub stars for swift: Use owner/name")
+            #expect(transport.calls.count == 1, "a name without an owner is never sent")
         }
 
         @Test func rendersInABackgroundIsolationDomain() async throws {

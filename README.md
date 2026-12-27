@@ -137,7 +137,7 @@ AirDrop.
 | Widget | In the dock | Click for | Options |
 | --- | --- | --- | --- |
 | Calendar | Today's date and your next event | Today's events, with a Join button for meetings that have a link | Show next event |
-| Clock | The time, with the date or your own label below | The full date, time zone, and a month calendar | Seconds, date, time zone, label |
+| Clock | The time, with the date or your own label below | The full date, time zone, and a calendar you can page through by month | Seconds, date, 12 or 24 hours, time zone, label |
 | Battery | Charge level and power source | Each battery, including connected accessories, and a shortcut to Battery Settings | Percentage, accessory batteries |
 | System Activity | CPU with a one-minute sparkline, plus memory and disk rings | Per-core CPU and load average, the memory breakdown and swap, the startup disk, and a shortcut to Activity Monitor | Which of CPU, memory, and disk to show; CPU history |
 | Weather | Current conditions and temperature for your location or a city | Feels-like, humidity and wind, the next 12 hours, and a 4-day forecast | °C or °F, caption, location |
@@ -147,7 +147,7 @@ AirDrop.
 | Reminders | How many reminders are waiting, and the list's name | Your reminders grouped into overdue, today, upcoming, and no date, each with a circle to complete it, and a shortcut to Reminders | Which list, all or only due today, list name |
 | Focus Timer | A pomodoro ring with the time left in the session or break, and a play/pause button | A bigger ring with Start, Pause, Skip and Reset, and the cycle's progress; a notification and chime when a phase ends | Focus, break and long-break lengths, sessions per cycle, auto-start, notifications |
 | Countdown | Days and hours (or hours, minutes and seconds) until a date, with your label | The time left in words, and the date to change | Date, label, notification at zero |
-| Stopwatch | Elapsed time, the latest lap, and start/stop and lap buttons | The time to a tenth of a second, with laps and their splits | Show laps |
+| Stopwatch | Elapsed time, the latest lap, and start/stop and lap buttons | The time to a tenth of a second, with laps and their splits, and a button to copy them | Show laps |
 | Alarm | The alarm time with its name, or Off; rings with a sound and a notification, with Snooze and Stop on the tile | On/off, time, repeat (once, daily, weekdays, weekends), label and snooze length | Same as the popover, plus sound |
 | Sticky Note | The first lines of a note on colored paper; each tile is its own note | A larger editor for the whole note, the paper colors, and a word count | Color (yellow, orange, pink, green, blue, purple, white, black, or translucent), the note |
 | Stocks | A symbol's price and the day's change with its price line, each symbol in turn, or a short list of changes | The whole watchlist, a chart with 1D, 5D, 1M, 6M and 1Y tabs, the market's state, and a shortcut to the Stocks app | Symbols (with search), style, percent or amount, chart, refresh interval |
@@ -195,9 +195,9 @@ every call. It can fetch only the hosts its manifest lists, and it can store a s
 file beside the package; it still has no general file access. An error shows in the tile and
 in the widget's settings, and never takes the dock down. Editing a file in the folder reloads
 the widget. Settings can add a folder or a `.zip`, show the permissions it asks for, and
-remove it again. `Examples/Widgets/hello` only draws, `open-meteo` fetches a forecast, and
-`tally` keeps a counter. [docs/scripted-widgets.md](docs/scripted-widgets.md) is the format
-and the API. This is an early preview: scripts can't react to clicks yet.
+remove it again. `Examples/Widgets/hello` only draws, `open-meteo` fetches a forecast,
+`tally` keeps a counter, and `github-stars` shows a repository's stars.
+[docs/scripted-widgets.md](docs/scripted-widgets.md) is the format and the API. This is an early preview: scripts can't react to clicks yet.
 
 </details>
 

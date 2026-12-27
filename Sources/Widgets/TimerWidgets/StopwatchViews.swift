@@ -1,3 +1,4 @@
+import AppKit
 import DockCore
 import DockWidgetKit
 import SwiftUI
@@ -106,6 +107,11 @@ struct StopwatchPopoutView: View {
                 if !stopwatch.laps.isEmpty {
                     Divider()
                     laps(stopwatch)
+                    Button("Copy Laps") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(stopwatch.lapsText, forType: .string)
+                    }
+                    .help("Copy every lap as a table you can paste into a spreadsheet")
                 }
             }
         }
