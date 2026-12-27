@@ -62,8 +62,9 @@ public struct DockDocument: Hashable, Codable, Sendable {
 
 extension DockDocument {
     /// A missing or unknown active profile falls back to the first one, and a profile that
-    /// repeats another's ID gets a new one, so every profile can be told apart. A file with
-    /// no profiles at all is rejected (and backed up by `DockStore`) rather than crashing.
+    /// repeats another's ID gets a new one, so every profile can be told apart. So does an item,
+    /// or removing one would remove both. A file with no profiles at all is rejected (and backed
+    /// up by `DockStore`) rather than crashing.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = try c.decode(Int.self, forKey: .version)
@@ -75,6 +76,13 @@ extension DockDocument {
         var seen = Set<DockProfile.ID>()
         for index in profiles.indices where !seen.insert(profiles[index].id).inserted {
             profiles[index].id = UUID()
+        }
+        var seenItems = Set<DockItem.ID>()
+        for profile in profiles.indices {
+            for item in profiles[profile].items.indices
+            where !seenItems.insert(profiles[profile].items[item].id).inserted {
+                profiles[profile].items[item].id = UUID()
+            }
         }
         self.profiles = profiles
         let active = try? c.decodeIfPresent(DockProfile.ID.self, forKey: .activeProfileID)

@@ -319,7 +319,7 @@ call with no value, deletes the key. A missing key and a stored `null` both read
 The file is `Widgets/<id>.storage.json`, next to the package folder rather than inside it, so
 replacing the folder keeps the state. Every tile of that package id shares the file. The whole
 file may be 256 KB; a `set` that would pass that throws and does not write. Keys are 1 to 128
-characters. A file that isn't a JSON object, or that's already over the cap, fails the load
+characters, and values nested more than 63 levels deep are refused. A file that isn't a JSON object, or that's already over the cap, fails the load
 and the tile shows "Can't load".
 
 ### `opendock.settings`

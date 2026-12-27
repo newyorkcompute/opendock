@@ -274,6 +274,10 @@ Dockset's (or any other app's) icons, artwork, or marketing copy.
   `Tests/ScriptedWidgetTests`, and `Tests/DockShellTests`. Logic that can run without a screen (models, persistence, geometry)
   belongs in `DockCore`, where it can be tested; the scripted-widget runtime is split the same way
   (`ScriptedWidgetRuntime` has no UI).
+- Tests named `Random…` make up odd layouts, widgets and calendar links from seeds (see
+  `Tests/RandomInputs`) and check that the code refuses or handles each one. A failure names its
+  seed and comes back on every run. For a longer search, set how many cases each test tries:
+  `OPENDOCK_RANDOM_CASES=20000 swift test --filter Random`.
 - `Tests/WidgetTests` checks that `docs/widgets.md` matches the widgets' settings schemas. After changing a
   widget's `settingsSchema`, run `make widget-docs` and commit the regenerated tables.
 - CI measures line coverage (`make coverage`) and fails when a module drops below its minimum

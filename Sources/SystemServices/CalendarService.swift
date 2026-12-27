@@ -149,7 +149,7 @@ public final class CalendarService {
         )
     }
 
-    private static let conferenceHosts = [
+    static let conferenceHosts = [
         "zoom.us", "zoomgov.com", "meet.google.com", "teams.microsoft.com",
         "teams.live.com", "webex.com", "whereby.com", "gotomeeting.com",
     ]

@@ -196,10 +196,12 @@ public struct ScriptedWidgetManifest: Equatable, Sendable {
         return name.allSatisfy { ($0.isLetter || $0.isNumber) && $0.isASCII }
     }
 
-    /// Inside the package only: not absolute, no `..` components, no empty path.
+    /// Inside the package only: not absolute, no `..` components, no empty path. Goes by Unicode
+    /// scalars, as the file system does: a combining accent after a `/` makes one `Character` with
+    /// it, which would hide the separator and the `..` in front of it.
     public static func isValidRelativePath(_ path: String) -> Bool {
-        guard !path.isEmpty, !path.hasPrefix("/"), !path.hasPrefix("~") else { return false }
-        let components = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard let first = path.unicodeScalars.first, first != "/", first != "~" else { return false }
+        let components = path.unicodeScalars.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         return !components.contains { $0 == ".." || $0.isEmpty }
     }
 

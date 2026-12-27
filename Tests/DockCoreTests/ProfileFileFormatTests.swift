@@ -137,6 +137,17 @@ struct ProfileFileFormatTests {
         #expect(doc.profiles[1].items.count == 2)
     }
 
+    @Test func repeatedItemIDsAreMadeUnique() throws {
+        var profile = DockProfile(name: "Work", items: [.divider(), .spacer()])
+        profile.items[1].id = profile.items[0].id
+        let other = DockProfile(name: "Home", items: [profile.items[0]])
+        let data = try DockStorage.encode(DockDocument(profiles: [profile, other], activeProfileID: profile.id))
+        let loaded = try DockStorage.decode(data).profiles.flatMap(\.items)
+        #expect(loaded.map(\.kind) == [.divider, .spacer(SpacerItem()), .divider])
+        #expect(loaded[0].id == profile.items[0].id)
+        #expect(Set(loaded.map(\.id)).count == 3)
+    }
+
     @Test func aFileWithoutProfilesIsRejected() {
         let json =
             #"{"activeProfileID": "6F0C9E4B-2B57-4C1F-9C55-3C7A8E1D0A01", "profiles": [], "settings": {}, "version": 2}"#

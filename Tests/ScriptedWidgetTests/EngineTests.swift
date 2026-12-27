@@ -392,6 +392,23 @@
             #expect(try await second.render(settings: [:]).value.elements == [.text(ScriptedText("2"))])
         }
 
+        /// Reading a value nested this deep overflowed the stack in a debug build.
+        @Test func storingAVeryDeepValueIsAScriptError() async throws {
+            let script = """
+                function render() {
+                  let deep = 1;
+                  for (let i = 0; i < 500; i += 1) deep = [deep];
+                  let text = "stored";
+                  try { opendock.storage.set("deep", deep); } catch (error) { text = "refused"; }
+                  return { elements: [{ type: "text", text }] };
+                }
+                """
+            let directory = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script)
+            let engine = ScriptedWidgetEngine(package: try ScriptedWidgetPackage.load(from: directory))
+            try await engine.load()
+            #expect(try await engine.render(settings: [:]).value.elements == [.text(ScriptedText("refused"))])
+        }
+
         @Test func settingsSetPersistsAValidValueAndRejectsTheRest() async throws {
             let engine = try engine(
                 script: """

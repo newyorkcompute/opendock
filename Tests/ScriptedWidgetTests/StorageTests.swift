@@ -106,6 +106,15 @@ struct StorageTests {
         #expect(store.get(key) == nil)
     }
 
+    /// It would be written, and then the file couldn't be read again.
+    @Test func refusesAValueNestedTooDeeplyToReadBack() throws {
+        let store = try storage()
+        try store.set("count", value: .number(1))
+        let deep = (0 ..< 64).reduce(ScriptedJSON.null) { value, _ in .array([value]) }
+        #expect(throws: ScriptedWidgetError.self) { try store.set("deep", value: deep) }
+        #expect(try ScriptedWidgetStorage(fileURL: store.fileURL).get("count") == .number(1))
+    }
+
     @Test(arguments: [
         "null", "true", "false", "0", "1", "-2.5", "\"a \\\"quoted\\\" word\"", "[]", "[1,[true,null],{\"b\":\"c\"}]",
         "{\"a\":1,\"z\":[]}",
@@ -113,6 +122,15 @@ struct StorageTests {
     func jsonKeepsItsTypes(_ text: String) throws {
         let value = try #require(ScriptedJSON.parse(text))
         #expect(try value.encodedString() == text)
+    }
+
+    @Test func jsonRefusesNestingThatWouldOverflowTheStack() {
+        func nested(_ depth: Int) -> String {
+            String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
+        }
+        #expect(ScriptedJSON.parse(nested(64)) != nil)
+        #expect(ScriptedJSON.parse(nested(65)) == nil)
+        #expect(ScriptedJSON.parse(nested(500)) == nil)
     }
 
     @Test(arguments: ["", "{", "[1", "undefined"])

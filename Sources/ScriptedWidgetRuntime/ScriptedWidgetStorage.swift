@@ -72,6 +72,10 @@ public final class ScriptedWidgetStorage: Sendable {
             guard data.count <= limits.maxStorageBytes else {
                 throw .storageTooLarge(bytes: data.count, limit: limits.maxStorageBytes)
             }
+            // The file's own object is one more level, which could make it too deep to read back.
+            guard !ScriptedTile.nests(data, deeperThan: ScriptedJSON.maxDepth) else {
+                throw .invalidSetting(key: key, detail: "the value is nested too deeply to store.")
+            }
             do {
                 try data.write(to: fileURL, options: .atomic)
             } catch {
