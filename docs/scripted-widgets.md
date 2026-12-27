@@ -89,7 +89,9 @@ that points outside the folder fails to load.
 Unknown top-level fields are ignored, so a manifest written for a newer OpenDock still loads on
 an older one as long as its `apiVersion` is understood. What is read is checked strictly: a bad
 `id`, a settings key that isn't lowerCamelCase, a default that isn't valid for its type, or a
-permission OpenDock doesn't know, and the package doesn't load. The reason appears under
+permission OpenDock doesn't know, and the package doesn't load. Texts are one line each: up to 80
+characters for `name` and a setting's `title`, 40 for `version`, 100 for `author`, and 300 for a
+`summary`. A manifest may list up to 32 hosts and 100 settings. The reason appears under
 Problems in the Scripted Widget's settings, naming the field.
 
 ### Settings

@@ -29,12 +29,18 @@ public enum ScriptedWidgetInstaller {
 
     /// Copies `url` (a folder, or a `.zip` of a folder or of its contents) into
     /// `widgetsDirectory`, named by the manifest id. An older folder with the same id is removed.
+    /// `approved` is the manifest the user agreed to; if the source has another one by now,
+    /// nothing is installed.
     public static func install(
-        from url: URL, into widgetsDirectory: URL, limits: ScriptedWidgetLimits = .default,
+        from url: URL, into widgetsDirectory: URL, approved: ScriptedWidgetManifest? = nil,
+        limits: ScriptedWidgetLimits = .default,
         fileManager: FileManager = .default
     ) throws(ScriptedWidgetError) -> ScriptedWidgetPackage {
         let staged = try stage(url, limits: limits, fileManager: fileManager)
         defer { staged.cleanup() }
+        guard approved == nil || approved == staged.package.manifest else {
+            throw .installFailed("The widget changed while you were looking at it. Add it again.")
+        }
         let id = staged.package.id
         let destination = widgetsDirectory.appendingPathComponent(id, isDirectory: true)
         if staged.root.resolvingSymlinksInPath().standardizedFileURL.path
