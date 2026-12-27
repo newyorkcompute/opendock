@@ -123,7 +123,7 @@ struct RandomWidgetTests {
 
     // MARK: Storage
 
-    /// Including values nested about as deep as JSON is read.
+    /// Including values nested about as deep as is allowed, and far deeper.
     @Test func whateverAScriptStoresCanBeReadBack() throws {
         let root = try SampleWidget.makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -134,7 +134,7 @@ struct RandomWidgetTests {
                 decoding: try JSONSerialization.data(
                     withJSONObject: random.json(depth: 4), options: [.fragmentsAllowed, .sortedKeys]), as: UTF8.self)
             if random.chance(0.3) {
-                let depth = random.int(490 ... 530)
+                let depth = random.pick([60, 61, 62, 63, 64, 65, 500, 10_000])
                 text = String(repeating: "[", count: depth) + text + String(repeating: "]", count: depth)
             }
             guard let value = ScriptedJSON.parse(text) else { continue }

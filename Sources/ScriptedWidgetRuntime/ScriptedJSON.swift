@@ -11,9 +11,16 @@ public enum ScriptedJSON: Equatable, Sendable {
     case array([ScriptedJSON])
     case object([String: ScriptedJSON])
 
-    /// Parses one JSON value. Numbers that aren't finite, and anything that isn't JSON, are nil.
+    /// Deepest nesting `parse` reads. Everything here recurses, and scripts run on a background
+    /// thread with a 512 KB stack, which a few hundred levels overflow.
+    static let maxDepth = 64
+
+    /// Parses one JSON value. Numbers that aren't finite, values nested deeper than `maxDepth`,
+    /// and anything that isn't JSON, are nil.
     public static func parse(_ data: Data) -> ScriptedJSON? {
-        guard let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else {
+        guard !ScriptedTile.nests(data, deeperThan: maxDepth),
+            let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+        else {
             return nil
         }
         return convert(object)
