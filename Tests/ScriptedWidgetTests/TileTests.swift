@@ -149,6 +149,20 @@ struct TileTests {
         }
     }
 
+    /// Without the check, 150 levels overflow a background thread's stack.
+    @Test(arguments: [40, 250, 2_000]) func refusesExtremeNestingWithoutCrashing(_ levels: Int) {
+        let rows =
+            String(repeating: #"{"type": "row", "children": ["#, count: levels) + String(repeating: "]}", count: levels)
+        #expect(
+            invalidDetail(#"{"elements": [\#(rows)]}"#)
+                == "it's nested too deeply; the most rows and columns allowed is 4")
+    }
+
+    @Test func bracketsInsideTextAreNotNesting() {
+        let text = String(repeating: "[{", count: 90) + #"\"\\"#
+        #expect(invalidDetail(#"{"elements": [{"type": "text", "text": "\#(text)"}]}"#) == nil)
+    }
+
     @Test func buildsAnAccessibilityLabelFromTheTexts() throws {
         let tile = try decode(
             """
