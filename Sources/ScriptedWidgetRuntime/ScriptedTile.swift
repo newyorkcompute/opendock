@@ -28,6 +28,11 @@ public struct ScriptedTile: Equatable, Sendable {
         guard data.count <= limits.maxTileBytes else {
             throw .tileTooLarge(bytes: data.count, limit: limits.maxTileBytes)
         }
+        // Decoding recurses, so a deep enough tile would overflow the stack and take the dock
+        // down before `check` could count its levels.
+        guard !nests(data, deeperThan: maxJSONDepth) else {
+            throw .invalidTile("it's nested too deeply; the most rows and columns allowed is \(limits.maxDepth)")
+        }
         let tile: ScriptedTile
         do {
             tile = try JSONDecoder().decode(ScriptedTile.self, from: data)
@@ -36,6 +41,38 @@ public struct ScriptedTile: Equatable, Sendable {
         }
         try tile.check(limits)
         return tile
+    }
+
+    /// Far more brackets than an allowed tile needs (two a level), so that one only slightly too
+    /// deep still gets the exact error from `check`.
+    static let maxJSONDepth = 64
+
+    /// Whether brackets and braces outside strings in `json` ever nest more than `limit` deep.
+    static func nests(_ json: Data, deeperThan limit: Int) -> Bool {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for byte in json {
+            if inString {
+                if escaped {
+                    escaped = false
+                } else if byte == UInt8(ascii: "\\") {
+                    escaped = true
+                } else if byte == UInt8(ascii: "\"") {
+                    inString = false
+                }
+                continue
+            }
+            switch byte {
+            case UInt8(ascii: "\""): inString = true
+            case UInt8(ascii: "["), UInt8(ascii: "{"):
+                depth += 1
+                if depth > limit { return true }
+            case UInt8(ascii: "]"), UInt8(ascii: "}"): depth -= 1
+            default: break
+            }
+        }
+        return false
     }
 
     /// Every text in the tile, in order, for VoiceOver when the script gives no label.

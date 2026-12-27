@@ -1,5 +1,9 @@
 import Foundation
 
+#if canImport(Compression)
+    import Compression
+#endif
+
 /// One file in a zip archive, read from the central directory before anything is extracted.
 public struct ScriptedZipEntry: Equatable, Sendable {
     public var name: String
@@ -13,9 +17,9 @@ public struct ScriptedZipEntry: Equatable, Sendable {
     public var isSymlink: Bool
 }
 
-/// Reads a zip's central directory and extracts stored entries. Names are checked before any
-/// byte is written, so a `../` entry can't land outside the destination. Deflated entries are
-/// left for the installer to hand to `ditto` after the same check.
+/// Reads a zip's central directory and extracts its entries. Names are checked before any byte
+/// is written, so a `../` entry can't land outside the destination. A zip gives every name and
+/// size twice; only the directory's are used, so what was checked is what gets written.
 public enum ScriptedZip {
     private static let localSignature = 0x0403_4B50
     private static let centralSignature = 0x0201_4B50
@@ -113,31 +117,50 @@ public enum ScriptedZip {
         return nil
     }
 
-    /// Writes stored entries into `directory`, which the caller created. A deflated entry throws.
-    public static func extractStored(
+    /// Writes the entries into `directory`, which the caller created. Deflated ones need Apple's
+    /// Compression framework.
+    public static func extract(
         _ data: Data, entries: [ScriptedZipEntry], to directory: URL, fileManager: FileManager = .default
     ) throws(ScriptedWidgetError) {
         for entry in entries where !entry.isDirectory {
-            guard entry.method == stored else {
-                throw .installFailed("The archive is compressed.")
-            }
-            guard entry.compressedSize == entry.uncompressedSize else {
-                throw .installFailed("The archive's sizes don't match for \(entry.name).")
-            }
             let start = try dataOffset(of: entry, in: data)
             let end = start + entry.compressedSize
             guard end <= data.count else { throw .installFailed("The archive is incomplete.") }
+            let packed = data.subdata(in: start ..< end)
+            let contents = entry.method == stored ? packed : try inflate(packed, size: entry.uncompressedSize)
+            guard contents.count == entry.uncompressedSize else {
+                throw .installFailed("The archive's sizes don't match for \(entry.name).")
+            }
             let url = try destination(entry.name, in: directory)
             let folder = url.deletingLastPathComponent()
             do {
                 try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-                try data.subdata(in: start ..< end).write(to: url, options: .atomic)
+                try contents.write(to: url, options: .atomic)
             } catch let error as ScriptedWidgetError {
                 throw error
             } catch {
                 throw .installFailed("Couldn't write \(entry.name).")
             }
         }
+    }
+
+    /// Decompresses `data`, stopping one byte past `size`, so that an entry which unpacks to
+    /// more than its directory says comes back with the wrong size instead of filling memory.
+    private static func inflate(_ data: Data, size: Int) throws(ScriptedWidgetError) -> Data {
+        #if canImport(Compression)
+            guard !data.isEmpty else { return Data() }
+            var output = [UInt8](repeating: 0, count: size + 1)
+            let count = data.withUnsafeBytes { input in
+                input.withMemoryRebound(to: UInt8.self) { bytes in
+                    guard let start = bytes.baseAddress else { return 0 }
+                    return compression_decode_buffer(
+                        &output, output.count, start, bytes.count, nil, COMPRESSION_ZLIB)
+                }
+            }
+            return Data(output.prefix(count))
+        #else
+            throw .installFailed("This archive is compressed, and this system can't extract it.")
+        #endif
     }
 
     /// A path inside `directory` for a name `validate` already accepted.

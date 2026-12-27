@@ -99,6 +99,28 @@ public struct AppItem: Hashable, Codable, Sendable {
     }
 }
 
+extension AppItem {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        url = try c.decodeLocalFile(forKey: .url)
+        bundleIdentifier = try c.decodeIfPresent(String.self, forKey: .bundleIdentifier)
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// A URL for something on this Mac. A layout can come from someone else, and clicking an
+    /// item opens its URL, so a link to a website, a server, or another app's URL scheme is
+    /// refused. `DockProfile` then leaves the item out.
+    fileprivate func decodeLocalFile(forKey key: Key) throws -> URL {
+        let url = try decode(URL.self, forKey: key)
+        let host = url.host(percentEncoded: false) ?? ""
+        guard url.isFileURL, host.isEmpty || host == "localhost" else {
+            throw DecodingError.dataCorruptedError(forKey: key, in: self, debugDescription: "Not a file on this Mac")
+        }
+        return url
+    }
+}
+
 /// A folder (or file) pinned to the dock.
 public struct FolderItem: Hashable, Codable, Sendable {
     public var url: URL
@@ -123,7 +145,7 @@ extension FolderItem {
     /// default instead of failing the whole document.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        url = try c.decode(URL.self, forKey: .url)
+        url = try c.decodeLocalFile(forKey: .url)
         customName = try c.decodeIfPresent(String.self, forKey: .customName)
         sortOrder = try? c.decodeIfPresent(FolderSortOrder.self, forKey: .sortOrder)
     }

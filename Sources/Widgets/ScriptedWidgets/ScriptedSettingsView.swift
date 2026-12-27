@@ -80,7 +80,7 @@ struct ScriptedSettingsView: View {
             InstallConfirmation(inspection: inspection) {
                 pendingInstall = nil
             } confirm: {
-                if let id = library.install(from: inspection.source) {
+                if let id = library.install(from: inspection.source, approved: inspection.manifest) {
                     updater.set(ScriptedWidgetSettings.package.name, to: id)
                 }
                 pendingInstall = nil
@@ -160,7 +160,8 @@ struct ScriptedSettingsView: View {
     @ViewBuilder
     private func control(for definition: ScriptedSettingDefinition) -> some View {
         let key = definition.key
-        let title = LocalizedStringKey(definition.title)
+        // A String, not a LocalizedStringKey: that would turn Markdown in it into links.
+        let title = definition.title
         switch key.type {
         case .bool:
             Toggle(title, isOn: updater.boolBinding(key, in: instance))
@@ -178,11 +179,11 @@ struct ScriptedSettingsView: View {
                 }
             }
         case .number:
-            WidgetTextSetting(title, key: key, instance: instance, prompt: Text(key.defaultValue))
+            WidgetTextSetting(verbatim: title, key: key, instance: instance, prompt: Text(key.defaultValue))
         case .text:
-            WidgetTextSetting(title, key: key, instance: instance)
+            WidgetTextSetting(verbatim: title, key: key, instance: instance)
         case .timeZone:
-            WidgetTextSetting(title, key: key, instance: instance, prompt: Text("Europe/Oslo"))
+            WidgetTextSetting(verbatim: title, key: key, instance: instance, prompt: Text("Europe/Oslo"))
         }
     }
 
@@ -203,9 +204,9 @@ private struct InstallConfirmation: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add \(inspection.manifest.name)?")
+            Text(verbatim: "Add \(inspection.manifest.name)?")
                 .font(.headline)
-            Text("\(inspection.manifest.name) \(inspection.manifest.version)")
+            Text(verbatim: "\(inspection.manifest.name) \(inspection.manifest.version)")
                 .font(.caption)
             Text(inspection.manifest.summary)
                 .font(.caption)
@@ -217,9 +218,13 @@ private struct InstallConfirmation: View {
                     Text(line).font(.caption)
                 }
             }
-            if inspection.replacesExisting {
-                Text("This replaces the installed copy. Saved data next to the widget is kept.")
-                    .font(.caption)
+            if let existing = inspection.replacing {
+                Text(
+                    verbatim:
+                        "This replaces \(existing.name) \(existing.version), which is installed, and can read its saved data and settings. Continue only if it's from the same author."
+                )
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()

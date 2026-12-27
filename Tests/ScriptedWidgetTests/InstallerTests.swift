@@ -105,7 +105,39 @@ struct InstallerTests {
         let kept = try ScriptedWidgetStorage(fileURL: storageURL)
         #expect(kept.get("count") == .number(4))
         let inspection = try ScriptedWidgetInstaller.inspect(second, into: widgets)
-        #expect(inspection.replacesExisting)
+        #expect(inspection.replacing?.name == "Test")
+    }
+
+    /// `com.Example.test` is the same folder and storage file as `com.example.test` on most Macs.
+    @Test func refusesAnIdThatDiffersOnlyInCapitals() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let first = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        let installed = try ScriptedWidgetInstaller.install(from: first, into: widgets)
+        let impostor = try SampleWidget.makePackage(
+            named: "impostor", manifest: SampleWidget.manifest(id: "com.Example.test"), script: "// other", in: root)
+        let refusal = ScriptedWidgetError.installFailed(
+            "com.Example.test differs only in capitals from com.example.test, which is already in the Widgets folder.")
+        #expect(throws: refusal) { try ScriptedWidgetInstaller.inspect(impostor, into: widgets) }
+        #expect(throws: refusal) { try ScriptedWidgetInstaller.install(from: impostor, into: widgets) }
+        #expect(try ScriptedWidgetPackage.load(from: installed.directory).script == script)
+
+        // Saved data left behind by a folder that was deleted by hand counts too.
+        try FileManager.default.removeItem(at: installed.directory)
+        try Data("{}".utf8).write(to: widgets.appendingPathComponent("com.example.test.storage.json"))
+        #expect(throws: refusal) { try ScriptedWidgetInstaller.install(from: impostor, into: widgets) }
+        #expect(try ScriptedWidgetInstaller.install(from: first, into: widgets).script == script)
+    }
+
+    @Test func foldersWhoseIdsDifferOnlyInCapitalsAreAProblem() throws {
+        let widgets = try SampleWidget.makeTemporaryDirectory()
+        for (name, id) in [("a", "com.example.test"), ("b", "com.EXAMPLE.test")] {
+            _ = try SampleWidget.makePackage(
+                named: name, manifest: SampleWidget.manifest(id: id), script: script, in: widgets)
+        }
+        let result = ScriptedWidgetPackage.scan(widgets)
+        #expect(result.packages.map(\.id) == ["com.example.test"])
+        #expect(result.problems.map(\.folderName) == ["b"])
     }
 
     @Test func removeDeletesTheFolderAndTheStorageFile() throws {
@@ -135,6 +167,29 @@ struct InstallerTests {
             try ScriptedWidgetInstaller.install(from: source, into: widgets)
         }
         #expect(!FileManager.default.fileExists(atPath: widgets.appendingPathComponent("com.example.test").path))
+    }
+
+    @Test func hiddenFilesAreCheckedToo() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let outside = root.appendingPathComponent("secret.txt")
+        try Data("secret".utf8).write(to: outside)
+        let linked = try SampleWidget.makePackage(
+            named: "linked", manifest: SampleWidget.manifest(), script: script, in: root)
+        try FileManager.default.createSymbolicLink(
+            at: linked.appendingPathComponent(".note"), withDestinationURL: outside)
+        #expect(throws: ScriptedWidgetError.unreadableFile(".note", reason: "it points outside the widget")) {
+            try ScriptedWidgetInstaller.install(from: linked, into: widgets)
+        }
+
+        var limits = ScriptedWidgetLimits()
+        limits.maxPackageBytes = 1000
+        let big = try SampleWidget.makePackage(
+            named: "big", manifest: SampleWidget.manifest(), script: script, in: root)
+        try Data(repeating: 1, count: 1001).write(to: big.appendingPathComponent(".big"))
+        #expect(throws: ScriptedWidgetError.self) {
+            try ScriptedWidgetInstaller.install(from: big, into: widgets, limits: limits)
+        }
     }
 
     @Test func rejectsASourceWithoutOneClearPackage() throws {
@@ -176,6 +231,23 @@ struct InstallerTests {
         let bad = try SampleWidget.makePackage(named: "bad", manifest: "{}", script: script, in: root)
         #expect(throws: ScriptedWidgetError.self) { try ScriptedWidgetInstaller.install(from: bad, into: widgets) }
         #expect(try ScriptedWidgetPackage.load(from: installed.directory).script == script)
+    }
+
+    @Test func installsOnlyWhatWasApproved() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let source = try SampleWidget.makePackage(manifest: SampleWidget.manifest(), script: script, in: root)
+        let approved = try ScriptedWidgetInstaller.inspect(source, into: widgets).manifest
+        let manifest = source.appendingPathComponent("manifest.json")
+        let original = try Data(contentsOf: manifest)
+        try Data(SampleWidget.manifest(id: "com.example.other").utf8).write(to: manifest)
+        #expect(
+            throws: ScriptedWidgetError.installFailed("The widget changed while you were looking at it. Add it again.")
+        ) { try ScriptedWidgetInstaller.install(from: source, into: widgets, approved: approved) }
+        #expect(!FileManager.default.fileExists(atPath: widgets.path))
+        try original.write(to: manifest)
+        #expect(
+            try ScriptedWidgetInstaller.install(from: source, into: widgets, approved: approved).manifest == approved)
     }
 
     @Test func reinstallingFromItsOwnFolderKeepsIt() throws {

@@ -124,9 +124,10 @@ public enum TemperatureUnit: String, CaseIterable, Sendable, Codable {
         }
     }
 
-    /// A rounded whole-degree string such as "16°" (never "-0°").
+    /// A rounded whole-degree string such as "16°" (never "-0°"). Limited to three digits, since
+    /// a number too big for `Int` would stop the app.
     public func format(celsius: Double) -> String {
-        var rounded = value(fromCelsius: celsius).rounded()
+        var rounded = min(max(-999, value(fromCelsius: celsius)), 999).rounded()
         if rounded == 0 { rounded = 0 }
         return "\(Int(rounded))°"
     }

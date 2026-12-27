@@ -154,10 +154,14 @@ public final class CalendarService {
         "teams.live.com", "webex.com", "whereby.com", "gotomeeting.com",
     ]
 
-    /// Finds the first video-call link among the event's URL, location and notes.
+    /// Finds the first video-call link among the event's URL, location and notes. Anyone can
+    /// send an invitation, so only web links count: `file://zoom.us/…` has a conference host
+    /// too, and opening it would open something on this Mac.
     static func conferenceURL(url: URL?, location: String?, notes: String?) -> URL? {
         func isConference(_ url: URL) -> Bool {
-            guard let host = url.host()?.lowercased() else { return false }
+            guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+                let host = url.host()?.lowercased()
+            else { return false }
             return conferenceHosts.contains { host == $0 || host.hasSuffix("." + $0) }
         }
 

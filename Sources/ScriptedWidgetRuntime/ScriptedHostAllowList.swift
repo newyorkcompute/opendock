@@ -30,6 +30,21 @@ public enum ScriptedHostAllowList {
         }
     }
 
+    /// Whether a URL's host is only the characters a server name or address can have. `URL`
+    /// decodes percent-escapes in it, so `https://evil.com%00.open-meteo.com` ends with a
+    /// declared suffix, and what looks the name up may stop at the NUL.
+    static func isPlainHost(_ host: String) -> Bool {
+        host.utf8.allSatisfy { byte in
+            switch byte {
+            case UInt8(ascii: "a") ... UInt8(ascii: "z"), UInt8(ascii: "A") ... UInt8(ascii: "Z"),
+                UInt8(ascii: "0") ... UInt8(ascii: "9"), UInt8(ascii: "."), UInt8(ascii: "-"), UInt8(ascii: "_"),
+                UInt8(ascii: ":"):
+                true
+            default: false
+            }
+        }
+    }
+
     /// Whether `host` matches `pattern`. `host` is compared as given, so pass the URL's host
     /// (no port, no user).
     public static func matches(host: String, pattern: String) -> Bool {
@@ -55,6 +70,7 @@ public enum ScriptedHostAllowList {
         guard let host = url.host?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), !host.isEmpty else {
             return .missingHost
         }
+        guard isPlainHost(host) else { return .invalidHost }
         guard allows(host: host, patterns: patterns) else { return .hostNotAllowed(host) }
         return nil
     }
@@ -65,6 +81,8 @@ public enum ScriptedFetchDenial: Equatable, Sendable {
     case notHTTPS
     case credentials
     case missingHost
+    /// The host has characters no server name has.
+    case invalidHost
     case hostNotAllowed(String)
 
     /// The host a permission error is about, when there is one.
@@ -81,6 +99,8 @@ public enum ScriptedFetchDenial: Equatable, Sendable {
             return "Fetch URLs can't include a username or password."
         case .missingHost:
             return "The fetch URL has no host."
+        case .invalidHost:
+            return "The fetch URL's host isn't valid."
         case let .hostNotAllowed(host):
             return "Can't contact \(host). Add it to permissions.network in manifest.json to allow it."
         }

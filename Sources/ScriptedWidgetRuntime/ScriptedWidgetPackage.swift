@@ -90,7 +90,7 @@ public struct ScriptedWidgetPackage: Equatable, Sendable, Identifiable {
 
     /// Loads every package folder directly inside `directory`, in name order. Folders that
     /// aren't packages (no `manifest.json`) are skipped; ones that are but don't load, and later
-    /// copies of an id already seen, are reported as problems.
+    /// copies of an id already seen (whatever its capitals), are reported as problems.
     public static func scan(
         _ directory: URL, limits: ScriptedWidgetLimits = .default, fileManager: FileManager = .default
     )
@@ -108,14 +108,14 @@ public struct ScriptedWidgetPackage: Equatable, Sendable, Identifiable {
             else { continue }
             do {
                 let package = try load(from: entry, limits: limits)
-                if let first = seen[package.id] {
+                if let first = seen[package.id.lowercased()] {
                     result.problems.append(
                         Problem(
                             directory: entry,
                             message: "Another folder, \(first.lastPathComponent), already has the id \"\(package.id)\"."
                         ))
                 } else {
-                    seen[package.id] = entry
+                    seen[package.id.lowercased()] = entry
                     result.packages.append(package)
                 }
             } catch {
@@ -149,11 +149,12 @@ public struct ScriptedWidgetPackage: Equatable, Sendable, Identifiable {
         public var folderName: String { directory.lastPathComponent }
     }
 
-    /// A symlink whose target leaves the package is a failed load, not a file we read.
+    /// A symlink whose target leaves the package is a failed load, not a file we read. Hidden
+    /// ones count: `main` may name a hidden file.
     private static func rejectEscapingSymlinks(in root: URL) throws(ScriptedWidgetError) {
         guard
             let enumerator = FileManager.default.enumerator(
-                at: root, includingPropertiesForKeys: [.isSymbolicLinkKey], options: [.skipsHiddenFiles])
+                at: root, includingPropertiesForKeys: [.isSymbolicLinkKey])
         else { return }
         for case let item as URL in enumerator {
             let isLink = (try? item.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true

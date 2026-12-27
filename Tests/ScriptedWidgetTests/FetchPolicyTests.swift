@@ -52,6 +52,32 @@ struct FetchPolicyTests {
         #expect(headers == ["Accept": "application/json", "X-Name": "OpenDock"])
     }
 
+    @Test func dropsMalformedHeaders() {
+        let headers = ScriptedFetchPolicy.filteredHeaders([
+            "X-Good": "1", "X-Bad": "1\r\nHost: evil.example", "X-Bad2": "1\nX: 2", "Host ": "evil.example",
+            "X:Y": "1", "": "1", "X\r\nHost": "evil.example",
+        ])
+        #expect(headers == ["X-Good": "1"])
+    }
+
+    @Test func keepsSignInHeadersOnTheHostTheyWereMeantFor() async throws {
+        for (location, kept) in [("/v2", true), ("https://api.open-meteo.com/v2", false)] {
+            let transport = FakeTransport { request in
+                request.url.path == "/start"
+                    ? ScriptedHTTPResponse(status: 302, headers: ["location": location], body: Data())
+                    : ScriptedHTTPResponse(status: 200, headers: [:], body: Data())
+            }
+            let client = ScriptedFetchClient(transport: transport, limits: limits, patterns: patterns)
+            _ = try await client.fetch(
+                url: URL(string: "https://api.github.com/start")!, method: "GET",
+                headers: ["authorization": "Bearer x", "Cookie": "a=b", "Accept": "text/plain"], body: nil)
+            let sent = try #require(transport.calls.last?.headers)
+            #expect(sent["Accept"] == "text/plain")
+            #expect((sent["authorization"] != nil) == kept)
+            #expect((sent["Cookie"] != nil) == kept)
+        }
+    }
+
     @Test func followsARedirectThatStaysOnTheList() {
         let current = URL(string: "https://api.github.com/v1")!
         guard

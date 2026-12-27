@@ -138,7 +138,7 @@ it changes the signature, so people allow permissions one more time after that u
 With it the app is signed with the hardened runtime and a secure timestamp.
 With notary credentials too, tag builds and manual runs submit it with `xcrun notarytool`,
 staple the ticket with `xcrun stapler`, and check it with `spctl` before zipping. PR dry
-runs sign but skip notarization.
+runs get none of these secrets, so they build an ad-hoc signed app without an appcast.
 
 ## Automatic updates (Sparkle)
 
@@ -151,7 +151,11 @@ to having no Dock icon.
 `SUFeedURL` is `https://github.com/newyorkcompute/opendock/releases/latest/download/appcast.xml`,
 which is the `appcast.xml` asset on the latest non-prerelease. Pre-release tags still upload
 an appcast, but GitHub's `latest` URL skips pre-releases, so stable installs are not offered
-a beta. The private EdDSA key is never committed. `SUPublicEDKey` is stamped at build time.
+a beta. The private EdDSA key is never committed. `SUPublicEDKey` is stamped at build time,
+together with `SURequireSignedFeed` and `SUVerifyUpdateBeforeExtraction`: installed copies only
+accept an `appcast.xml` signed with the same key, so someone who can change a release's files
+can't point them at an older version or other release notes. Don't edit `appcast.xml` by hand;
+that breaks its signature.
 
 The app is not sandboxed, so Sparkle's Installer and Downloader XPC services stay off
 (`SUEnableInstallerLauncherService` and `SUEnableDownloaderService` are not set). The
@@ -161,25 +165,23 @@ framework still ships with `Autoupdate`, `Updater.app`, and those XPC services i
 ### Generate the key pair once
 
 `scripts/make-release-keys.sh` (above) already makes this key. To make it with Sparkle's own
-tools instead, on a Mac (the same zip Swift Package Manager downloads):
+tools instead, on a Mac, use the copy Swift Package Manager downloaded and checked:
 
 ```sh
-curl -fsSL -o Sparkle.zip \
-    "https://github.com/sparkle-project/Sparkle/releases/download/$(scripts/sparkle-version.sh)/Sparkle-for-Swift-Package-Manager.zip"
-unzip Sparkle.zip
-bin/generate_keys
+swift package resolve
+.build/artifacts/sparkle/Sparkle/bin/generate_keys
 ```
 
 That stores the private key in your login keychain and prints `SUPublicEDKey`. Export the
 private key to a file (one base64 line), then delete the file after copying it:
 
 ```sh
-bin/generate_keys -x sparkle-private-key.txt
+.build/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle-private-key.txt
 ```
 
 Add the file's contents as the Actions secret `SPARKLE_PRIVATE_KEY`
 (**Settings > Secrets and variables > Actions > Secrets**). Do not commit the file.
-`bin/generate_keys -p` prints the public key again later.
+The same tool with `-p` prints the public key again later.
 
 Release builds derive `SUPublicEDKey` from that secret and stamp it into Info.plist, so the
 secret alone is enough. To pin the public key instead, set the Actions **variable** (not a

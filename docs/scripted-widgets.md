@@ -43,9 +43,11 @@ tile reloads on its own.
 The folder is the unit of install and removal. **Add Scripted Widget…** copies a folder, or a
 `.zip` of one folder or of its contents, to `Widgets/<id>`. A zip is refused if a path is
 absolute, contains `..`, or uses a backslash, and the whole package may be 20 MB. Replacing a
-widget keeps `Widgets/<id>.storage.json`, the file `opendock.storage` uses. **Remove** deletes
+widget keeps `Widgets/<id>.storage.json`, the file `opendock.storage` uses, so the new version
+can read what the old one saved. An `id` that differs only in capitals from an installed one is
+refused. **Remove** deletes
 the folder and that file. If two folders declare the same `id`, the first one in name order
-wins and the other is listed under Problems. `main.js` may be up to 1 MB. Paths in the
+wins and the other is listed under Problems; capitals don't count. `main.js` may be up to 1 MB. Paths in the
 manifest are relative to the folder and may not contain `..` or start with `/`. A symlink
 that points outside the folder fails to load.
 
@@ -76,7 +78,7 @@ that points outside the folder fails to load.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `apiVersion` | yes | The API version the script was written for. Only `1` exists. A version OpenDock doesn't know fails to load with a message saying so, rather than running and failing in some obscure way. |
-| `id` | yes | Reverse-DNS: letters, digits, `.`, `-`, `_`; 3 to 100 characters; at least one dot; no leading, trailing, or double dots. It's stored in users' `dock.json`, so never change it once people use the widget. Ids starting with `com.newyorkcompute.opendock.` are reserved. |
+| `id` | yes | Reverse-DNS: letters, digits, `.`, `-`, `_`; 3 to 100 characters; at least one dot; no leading, trailing, or double dots. It's stored in users' `dock.json`, so never change it once people use the widget. Ids starting with `com.newyorkcompute.opendock.` are reserved, and an id can't end in `.storage.json`. |
 | `name` | yes | Shown in Settings. |
 | `version` | yes | Free-form; semver is a good idea. Shown in Settings. |
 | `summary` | yes | One sentence on what the widget shows. |
@@ -89,7 +91,9 @@ that points outside the folder fails to load.
 Unknown top-level fields are ignored, so a manifest written for a newer OpenDock still loads on
 an older one as long as its `apiVersion` is understood. What is read is checked strictly: a bad
 `id`, a settings key that isn't lowerCamelCase, a default that isn't valid for its type, or a
-permission OpenDock doesn't know, and the package doesn't load. The reason appears under
+permission OpenDock doesn't know, and the package doesn't load. Texts are one line each: up to 80
+characters for `name` and a setting's `title`, 40 for `version`, 100 for `author`, and 300 for a
+`summary`. A manifest may list up to 32 hosts and 100 settings. The reason appears under
 Problems in the Scripted Widget's settings, naming the field.
 
 ### Settings
@@ -291,10 +295,12 @@ Rules, all applied before a request leaves the machine, and again for every redi
 - Redirects are not followed by the transport. OpenDock follows 301, 302, and 303 as GET
   without the body, and 307 and 308 with the same method and body, and only when the next URL
   is still on the list. An off-list or non-HTTPS redirect is the same error and is not
-  requested. More than 5 redirects fails.
+  requested. More than 5 redirects fails. `Authorization` and `Cookie` headers aren't sent on
+  to a different host.
 - One request or response may be 1 MB. Four fetches may be in flight. Each fetch has 10
   seconds, which fits inside `update`'s 10 second budget.
-- `Host`, `Content-Length`, `Transfer-Encoding`, and `Connection` are dropped. A missing
+- `Host`, `Content-Length`, `Transfer-Encoding`, and `Connection` are dropped, and so is
+  a header with a line break in it. A missing
   `User-Agent` is sent as `OpenDock`.
 - No cookies and no cache.
 

@@ -6,8 +6,10 @@ import Foundation
 public struct ScriptedInstallInspection: Equatable, Sendable, Identifiable {
     public var source: URL
     public var manifest: ScriptedWidgetManifest
-    /// True when the Widgets folder already has this id. Replacing keeps the storage file.
-    public var replacesExisting: Bool
+    /// The installed widget with this id, if there is one. Replacing it keeps the storage file
+    /// and the settings of its tiles, so the new widget can read both.
+    public var replacing: ScriptedWidgetManifest?
+    public var replacesExisting: Bool { replacing != nil }
 
     public var id: String { source.path }
 }
@@ -22,20 +24,28 @@ public enum ScriptedWidgetInstaller {
     ) throws(ScriptedWidgetError) -> ScriptedInstallInspection {
         let staged = try stage(url, limits: limits)
         defer { staged.cleanup() }
-        let existing = ScriptedWidgetPackage.scan(widgetsDirectory).packages.contains { $0.id == staged.package.id }
+        try refuseLookalike(of: staged.package.id, in: widgetsDirectory)
+        let existing = ScriptedWidgetPackage.scan(widgetsDirectory).packages.first { $0.id == staged.package.id }
         return ScriptedInstallInspection(
-            source: url, manifest: staged.package.manifest, replacesExisting: existing)
+            source: url, manifest: staged.package.manifest, replacing: existing?.manifest)
     }
 
     /// Copies `url` (a folder, or a `.zip` of a folder or of its contents) into
     /// `widgetsDirectory`, named by the manifest id. An older folder with the same id is removed.
+    /// `approved` is the manifest the user agreed to; if the source has another one by now,
+    /// nothing is installed.
     public static func install(
-        from url: URL, into widgetsDirectory: URL, limits: ScriptedWidgetLimits = .default,
+        from url: URL, into widgetsDirectory: URL, approved: ScriptedWidgetManifest? = nil,
+        limits: ScriptedWidgetLimits = .default,
         fileManager: FileManager = .default
     ) throws(ScriptedWidgetError) -> ScriptedWidgetPackage {
         let staged = try stage(url, limits: limits, fileManager: fileManager)
         defer { staged.cleanup() }
+        guard approved == nil || approved == staged.package.manifest else {
+            throw .installFailed("The widget changed while you were looking at it. Add it again.")
+        }
         let id = staged.package.id
+        try refuseLookalike(of: id, in: widgetsDirectory)
         let destination = widgetsDirectory.appendingPathComponent(id, isDirectory: true)
         if staged.root.resolvingSymlinksInPath().standardizedFileURL.path
             == destination.resolvingSymlinksInPath().standardizedFileURL.path
@@ -96,6 +106,22 @@ public enum ScriptedWidgetInstaller {
         }
     }
 
+    /// Refuses an id that differs only in capitals from one already in use. On most Macs file
+    /// names ignore case, so the new widget would silently take over the other one's folder and
+    /// saved data.
+    private static func refuseLookalike(of id: String, in widgetsDirectory: URL) throws(ScriptedWidgetError) {
+        let folded = id.lowercased()
+        let installed = ScriptedWidgetPackage.scan(widgetsDirectory).packages.map(\.id)
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: widgetsDirectory.path)) ?? []
+        let used =
+            installed
+            + files.map { $0.hasSuffix(".storage.json") ? String($0.dropLast(".storage.json".count)) : $0 }
+        if let other = used.first(where: { $0 != id && $0.lowercased() == folded }) {
+            throw .installFailed(
+                "\(id) differs only in capitals from \(other), which is already in the Widgets folder.")
+        }
+    }
+
     /// Extracts or locates the package in a temporary place when it came from a zip.
     private static func stage(
         _ url: URL, limits: ScriptedWidgetLimits, fileManager: FileManager = .default
@@ -130,11 +156,7 @@ public enum ScriptedWidgetInstaller {
         let extracted = temporary.appendingPathComponent("contents", isDirectory: true)
         do {
             try fileManager.createDirectory(at: extracted, withIntermediateDirectories: true)
-            if entries.contains(where: { !$0.isDirectory && $0.method != 0 }) {
-                try extractDeflated(url, to: extracted, fileManager: fileManager)
-            } else {
-                try ScriptedZip.extractStored(data, entries: entries, to: extracted, fileManager: fileManager)
-            }
+            try ScriptedZip.extract(data, entries: entries, to: extracted, fileManager: fileManager)
         } catch let error as ScriptedWidgetError {
             try? fileManager.removeItem(at: temporary)
             throw error
@@ -171,13 +193,13 @@ public enum ScriptedWidgetInstaller {
         return only
     }
 
+    /// Counts hidden files too, since they're copied with the rest.
     private static func enforcePackageSize(
         of root: URL, limits: ScriptedWidgetLimits, fileManager: FileManager
     ) throws(ScriptedWidgetError) {
         guard
             let enumerator = fileManager.enumerator(
-                at: root, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
-                options: [.skipsHiddenFiles])
+                at: root, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])
         else { return }
         var total = 0
         for case let item as URL in enumerator {
@@ -189,28 +211,6 @@ public enum ScriptedWidgetInstaller {
                     "The widget is \(total) bytes; the most allowed is \(limits.maxPackageBytes).")
             }
         }
-    }
-
-    private static func extractDeflated(
-        _ archive: URL, to directory: URL, fileManager: FileManager
-    ) throws(ScriptedWidgetError) {
-        #if os(macOS)
-            guard fileManager.isExecutableFile(atPath: "/usr/bin/ditto") else {
-                throw .installFailed("This archive is compressed, and this system can't extract it.")
-            }
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            process.arguments = ["-x", "-k", archive.path, directory.path]
-            do {
-                try process.run()
-                process.waitUntilExit()
-            } catch {
-                throw .installFailed("Couldn't extract the archive.")
-            }
-            guard process.terminationStatus == 0 else { throw .installFailed("Couldn't extract the archive.") }
-        #else
-            throw .installFailed("This archive is compressed, and this system can't extract it.")
-        #endif
     }
 
     private static func removeDirectory(
