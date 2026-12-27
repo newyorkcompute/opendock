@@ -113,7 +113,7 @@ struct ZipTests {
     @Test func extractsNestedFiles() throws {
         let directory = try SampleWidget.makeTemporaryDirectory()
         let archive = StoredZip.archive(["a/": Data(), "a/b/c.txt": Data("deep".utf8), "top": Data("up".utf8)])
-        try ScriptedZip.extractStored(archive, entries: ScriptedZip.entries(in: archive), to: directory)
+        try ScriptedZip.extract(archive, entries: ScriptedZip.entries(in: archive), to: directory)
         #expect(try Data(contentsOf: directory.appendingPathComponent("a/b/c.txt")) == Data("deep".utf8))
         #expect(try Data(contentsOf: directory.appendingPathComponent("top")) == Data("up".utf8))
     }
@@ -136,11 +136,52 @@ struct ZipTests {
         for bad in [deflated, uneven, tooLong, misplaced, pastTheEnd, escaping] {
             let directory = try SampleWidget.makeTemporaryDirectory()
             #expect(throws: ScriptedWidgetError.self) {
-                try ScriptedZip.extractStored(oneFile, entries: [bad], to: directory)
+                try ScriptedZip.extract(oneFile, entries: [bad], to: directory)
             }
             #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
         }
     }
+
+    /// Another tool would unpack this as "b.txt", which the checks never saw.
+    @Test func usesTheNameThatWasChecked() throws {
+        var archive = oneFile
+        archive.replaceSubrange(30 ..< 35, with: Data("b.txt".utf8))
+        let directory = try SampleWidget.makeTemporaryDirectory()
+        try ScriptedZip.extract(archive, entries: ScriptedZip.entries(in: archive), to: directory)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["a.txt"])
+    }
+
+    #if canImport(Compression)
+        /// "hello " 20 times.
+        private let deflatedHello = Data([0xCB, 0x48, 0xCD, 0xC9, 0xC9, 0x57, 0xC8, 0xA0, 0x3B, 0x09, 0x00])
+
+        private func inflated(_ bytes: Data, size: Int) throws -> Data {
+            let archive = StoredZip.archive(["a.txt": bytes])
+            var entry = try #require(ScriptedZip.entries(in: archive).first)
+            entry.method = 8
+            entry.uncompressedSize = size
+            let directory = try SampleWidget.makeTemporaryDirectory()
+            try ScriptedZip.extract(archive, entries: [entry], to: directory)
+            return try Data(contentsOf: directory.appendingPathComponent("a.txt"))
+        }
+
+        @Test func extractsADeflatedFile() throws {
+            #expect(try inflated(deflatedHello, size: 120) == Data(String(repeating: "hello ", count: 20).utf8))
+            #expect(try inflated(Data([0x03, 0x00]), size: 0) == Data())
+        }
+
+        /// The size cap adds up the sizes in the directory, so a file may not unpack to more.
+        @Test(arguments: [0, 1, 119, 121, 5_000]) func refusesADeflatedFileThatLiesAboutItsSize(_ size: Int) {
+            #expect(throws: ScriptedWidgetError.installFailed("The archive's sizes don't match for a.txt.")) {
+                try inflated(deflatedHello, size: size)
+            }
+        }
+
+        @Test func refusesDamagedCompression() {
+            #expect(throws: ScriptedWidgetError.self) { try inflated(Data(repeating: 0xFF, count: 40), size: 120) }
+            #expect(throws: ScriptedWidgetError.self) { try inflated(deflatedHello.prefix(5), size: 120) }
+        }
+    #endif
 
     // MARK: Helpers
 

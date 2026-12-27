@@ -137,6 +137,29 @@ struct InstallerTests {
         #expect(!FileManager.default.fileExists(atPath: widgets.appendingPathComponent("com.example.test").path))
     }
 
+    @Test func hiddenFilesAreCheckedToo() throws {
+        let root = try SampleWidget.makeTemporaryDirectory()
+        let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
+        let outside = root.appendingPathComponent("secret.txt")
+        try Data("secret".utf8).write(to: outside)
+        let linked = try SampleWidget.makePackage(
+            named: "linked", manifest: SampleWidget.manifest(), script: script, in: root)
+        try FileManager.default.createSymbolicLink(
+            at: linked.appendingPathComponent(".note"), withDestinationURL: outside)
+        #expect(throws: ScriptedWidgetError.unreadableFile(".note", reason: "it points outside the widget")) {
+            try ScriptedWidgetInstaller.install(from: linked, into: widgets)
+        }
+
+        var limits = ScriptedWidgetLimits()
+        limits.maxPackageBytes = 1000
+        let big = try SampleWidget.makePackage(
+            named: "big", manifest: SampleWidget.manifest(), script: script, in: root)
+        try Data(repeating: 1, count: 1001).write(to: big.appendingPathComponent(".big"))
+        #expect(throws: ScriptedWidgetError.self) {
+            try ScriptedWidgetInstaller.install(from: big, into: widgets, limits: limits)
+        }
+    }
+
     @Test func rejectsASourceWithoutOneClearPackage() throws {
         let root = try SampleWidget.makeTemporaryDirectory()
         let widgets = root.appendingPathComponent("Widgets", isDirectory: true)
