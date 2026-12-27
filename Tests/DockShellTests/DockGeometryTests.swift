@@ -103,7 +103,7 @@ struct DockGeometryTests {
             // At rest, the hit zone ends at the surface's far side.
             let far = space.farDepth(of: geometry.hitZone) - space.farDepth(of: item.frame)
             #expect(near == far)
-            #expect(edge.axis.thickness(of: item.frame.size) == iconSize + DockRowMetrics.indicatorRoom)
+            #expect(edge.axis.thickness(of: item.frame.size) == metrics.iconSize + DockRowMetrics.indicatorRoom)
         }
     }
 }
