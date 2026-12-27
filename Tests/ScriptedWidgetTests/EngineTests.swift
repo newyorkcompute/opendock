@@ -235,7 +235,9 @@
             try? await engine.load()
             _ = try? await engine.render(settings: [:])
             _ = try? await engine.update(settings: [:])
-            #expect(Date().timeIntervalSince(started) < 2)
+            let elapsed = Date().timeIntervalSince(started)
+            #expect(elapsed > 0.15, "the loop should run until the limit stops it")
+            #expect(elapsed < 2)
             #expect(lines.all.isEmpty)
         }
 
