@@ -96,7 +96,7 @@ struct DockDocumentCodecTests {
         let json = Data(
             #"""
             {"iconSize": "big", "autoHide": "yes", "autoHideDelay": null, "material": "velvet",
-             "showRunningIndicators": 1, "showRunningApps": true, "hoverEffect": "no", "edge": "top"}
+             "showRunningIndicators": 1, "showRunningApps": false, "hoverEffect": "no", "edge": "top"}
             """#.utf8)
         let settings = try JSONDecoder().decode(DockSettings.self, from: json)
         let d = DockSettings.default
@@ -105,9 +105,17 @@ struct DockDocumentCodecTests {
         #expect(settings.autoHideDelay == d.autoHideDelay)
         #expect(settings.material == d.material)
         #expect(settings.showRunningIndicators == d.showRunningIndicators)
-        #expect(settings.showRunningApps)
+        #expect(!settings.showRunningApps)
         #expect(settings.hoverEffect == d.hoverEffect)
         #expect(settings.edge == d.edge)
+    }
+
+    /// Apple's Dock always shows running apps, so a new dock does too. A dock saved with them
+    /// hidden keeps them hidden.
+    @Test func runningAppsShowUnlessTurnedOff() throws {
+        #expect(DockSettings.default.showRunningApps)
+        let saved = try JSONDecoder().decode(DockSettings.self, from: Data(#"{"showRunningApps": false}"#.utf8))
+        #expect(!saved.showRunningApps)
     }
 
     @Test func rangedSettingsAreClampedOnDecode() throws {
