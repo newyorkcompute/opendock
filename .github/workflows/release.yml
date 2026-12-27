@@ -5,7 +5,8 @@ name: Release
 # with the zip, its SHA-256, appcast.xml, and auto-generated notes. Pull requests that
 # touch this workflow, and manual runs (Actions > Release > Run workflow), do the same
 # build as a dry run: the zip is uploaded as a workflow artifact, and nothing is attested
-# or released.
+# or released. Pull requests build without the release keys, since nobody has reviewed their
+# code yet; ci.yml tests signing with throwaway keys.
 #
 # Signing and notarization run only when their secrets exist (see RELEASING.md);
 # without them the app is signed with the self-signed certificate
@@ -51,7 +52,7 @@ jobs:
       notarized: ${{ steps.notarize.outcome == 'success' }}
       appcast: ${{ steps.appcast.outputs.signed }}
     env:
-      HAS_SIGNING_CERT: ${{ (secrets.DEVELOPER_ID_CERT_P12 != '' && secrets.DEVELOPER_ID_CERT_PASSWORD != '') || (secrets.SELF_SIGNED_CERT_P12 != '' && secrets.SELF_SIGNED_CERT_PASSWORD != '') }}
+      HAS_SIGNING_CERT: ${{ github.event_name != 'pull_request' && ((secrets.DEVELOPER_ID_CERT_P12 != '' && secrets.DEVELOPER_ID_CERT_PASSWORD != '') || (secrets.SELF_SIGNED_CERT_P12 != '' && secrets.SELF_SIGNED_CERT_PASSWORD != '')) }}
       HAS_NOTARY_CREDS: ${{ (secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '') || (secrets.NOTARY_API_KEY != '' && secrets.NOTARY_API_KEY_ID != '' && secrets.NOTARY_API_ISSUER_ID != '') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -87,7 +88,7 @@ jobs:
       - name: Resolve Sparkle public key
         id: sparkle
         env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          SPARKLE_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.SPARKLE_PRIVATE_KEY || '' }}
           SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
         run: scripts/resolve-sparkle-public-key.sh
 
@@ -151,7 +152,7 @@ jobs:
       - name: Generate Sparkle appcast
         id: appcast
         env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          SPARKLE_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.SPARKLE_PRIVATE_KEY || '' }}
           OPENDOCK_RELEASE_VERSION: ${{ steps.version.outputs.version }}
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: scripts/generate-appcast.sh
@@ -215,7 +216,7 @@ jobs:
 
       # Before the release exists, so a published zip always has an attestation.
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/OpenDock-${{ needs.build.outputs.version }}.zip
 

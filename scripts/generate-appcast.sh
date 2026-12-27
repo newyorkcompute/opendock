@@ -7,14 +7,14 @@
 #   OPENDOCK_RELEASE_VERSION  version in the zip name, including a pre-release suffix.
 #   RELEASE_TAG               git tag (v1.2.3). Defaults to v$OPENDOCK_RELEASE_VERSION.
 #
-# The tools come from the Sparkle version in Package.swift. Enclosure URLs point at
+# generate_appcast gets the private key, so only the copy that Swift Package Manager fetched and
+# checked against its checksum is used. Enclosure URLs point at
 # the GitHub release asset for RELEASE_TAG. GitHub's /releases/latest/download/appcast.xml
 # (SUFeedURL) then serves whichever release is the latest non-prerelease.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SPARKLE_VERSION="$("$ROOT/scripts/sparkle-version.sh")"
 
 if [[ -f "$ROOT/.env.local" ]]; then
     ENV_SNAPSHOT="$(export -p | grep -E '^declare -x SPARKLE_PRIVATE_KEY=' || true)"
@@ -57,11 +57,9 @@ NOTES="https://github.com/${REPO}/releases/tag/${TAG}"
 KEY_FILE="$(mktemp)"
 chmod 600 "$KEY_FILE"
 printf '%s' "$PRIVATE" > "$KEY_FILE"
-TMP=""
 STAGE=""
 cleanup() {
     rm -f "$KEY_FILE"
-    if [[ -n "$TMP" ]]; then rm -rf "$TMP"; fi
     if [[ -n "$STAGE" ]]; then rm -rf "$STAGE"; fi
 }
 trap cleanup EXIT
@@ -70,15 +68,8 @@ TOOL=""
 if [[ -d "$ROOT/.build/artifacts" ]]; then
     TOOL="$(find "$ROOT/.build/artifacts" -type f -path '*/bin/generate_appcast' -print -quit || true)"
 fi
-if [[ -z "$TOOL" || ! -x "$TOOL" ]]; then
-    TMP="$(mktemp -d)"
-    echo "▸ downloading Sparkle ${SPARKLE_VERSION} generate_appcast"
-    curl -fsSL -o "$TMP/sparkle.zip" \
-        "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip"
-    unzip -q "$TMP/sparkle.zip" -d "$TMP"
-    TOOL="$TMP/bin/generate_appcast"
-fi
-[[ -x "$TOOL" ]] || { echo "generate_appcast is not executable ($TOOL)" >&2; exit 1; }
+[[ -n "$TOOL" && -x "$TOOL" ]] \
+    || { echo "generate_appcast is missing; run scripts/build-app.sh first, which fetches Sparkle" >&2; exit 1; }
 
 ZIP="$(find "$DIST" -maxdepth 1 -name 'OpenDock-*.zip' -print -quit)"
 [[ -n "$ZIP" ]] || { echo "release zip is missing in $DIST" >&2; exit 1; }
