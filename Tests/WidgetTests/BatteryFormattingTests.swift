@@ -1,3 +1,4 @@
+import DockWidgetKit
 import Foundation
 import SwiftUI
 import Testing
@@ -9,12 +10,12 @@ import Testing
 struct BatteryFormattingTests {
     @Test func colorTracksChargeLevelUnlessCharging() {
         #expect(BatteryFormatting.color(percentage: nil, isCharging: false) == .secondary)
-        #expect(BatteryFormatting.color(percentage: 100, isCharging: false) == .green)
-        #expect(BatteryFormatting.color(percentage: 50, isCharging: false) == .green)
-        #expect(BatteryFormatting.color(percentage: 49, isCharging: false) == .yellow)
-        #expect(BatteryFormatting.color(percentage: 20, isCharging: false) == .yellow)
-        #expect(BatteryFormatting.color(percentage: 19, isCharging: false) == .red)
-        #expect(BatteryFormatting.color(percentage: 5, isCharging: true) == .green)
+        #expect(BatteryFormatting.color(percentage: 100, isCharging: false) == .readableGreen)
+        #expect(BatteryFormatting.color(percentage: 50, isCharging: false) == .readableGreen)
+        #expect(BatteryFormatting.color(percentage: 49, isCharging: false) == .readableYellow)
+        #expect(BatteryFormatting.color(percentage: 20, isCharging: false) == .readableYellow)
+        #expect(BatteryFormatting.color(percentage: 19, isCharging: false) == .readableRed)
+        #expect(BatteryFormatting.color(percentage: 5, isCharging: true) == .readableGreen)
     }
 
     @Test func durationIsHoursAndZeroPaddedMinutes() {

@@ -1,4 +1,5 @@
 import DockCore
+import DockWidgetKit
 import SwiftUI
 
 /// Names, colors, and small shapes shared by the tile and the popover.
@@ -22,9 +23,9 @@ enum TimeProgressStyle {
     static func color(for period: TimeProgressPeriod) -> Color {
         switch period {
         case .year: .indigo
-        case .month: .blue
-        case .week: .teal
-        case .day: .orange
+        case .month: .readableBlue
+        case .week: .readableTeal
+        case .day: .readableOrange
         }
     }
 }

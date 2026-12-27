@@ -75,7 +75,7 @@ struct RemindersPopoutView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(section.title)
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(section.state == .overdue ? Color.red : Color.secondary)
+                                .foregroundStyle(section.state == .overdue ? Color.readableRed : Color.secondary)
                             ForEach(section.items) { item in
                                 ReminderRow(
                                     item: item,
@@ -148,7 +148,7 @@ private struct ReminderRow: View {
                 if let due = ReminderAgenda.dueDescription(for: item, at: now) {
                     Text(due)
                         .font(.caption)
-                        .foregroundStyle(isOverdue ? Color.red : Color.secondary)
+                        .foregroundStyle(isOverdue ? Color.readableRed : Color.secondary)
                 }
                 if let notes = item.notes {
                     Text(notes).font(.caption).foregroundStyle(.secondary).lineLimit(1)

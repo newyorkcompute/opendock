@@ -89,9 +89,18 @@ struct StocksSettings {
 enum StockStyle {
     static func color(for move: StockMove) -> Color {
         switch move {
-        case .up: .green
-        case .down: .red
+        case .up: .readableGreen
+        case .down: .readableRed
         case .flat: .secondary
+        }
+    }
+
+    /// The fill of a change shown as white text on a color (gray text when flat).
+    static func pillColor(for move: StockMove) -> Color {
+        switch move {
+        case .up: .greenBehindWhiteText
+        case .down: .redBehindWhiteText
+        case .flat: .secondary.opacity(0.15)
         }
     }
 

@@ -246,7 +246,7 @@ let package = Package(
             name: "WidgetTests",
             dependencies: [
                 "DockCore", "DockWidgetKit", "BuiltInWidgets", "BatteryWidget", "CalendarWidget", "TimerWidgets",
-                "ScriptedWidgets", "ScriptedWidgetRuntime", "RandomInputs",
+                "ScriptedWidgets", "ScriptedWidgetRuntime", "WeatherWidget", "RandomInputs",
             ],
             swiftSettings: baseSettings
         ),

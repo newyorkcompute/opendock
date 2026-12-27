@@ -1,3 +1,4 @@
+import DockWidgetKit
 import SwiftUI
 import SystemServices
 
@@ -6,8 +7,8 @@ enum BatteryFormatting {
     /// Green when healthy or charging, yellow when getting low, red when critical.
     static func color(percentage: Int?, isCharging: Bool) -> Color {
         guard let percentage else { return .secondary }
-        if isCharging || percentage >= 50 { return .green }
-        return percentage >= 20 ? .yellow : .red
+        if isCharging || percentage >= 50 { return .readableGreen }
+        return percentage >= 20 ? .readableYellow : .readableRed
     }
 
     /// "2:14" from minutes.

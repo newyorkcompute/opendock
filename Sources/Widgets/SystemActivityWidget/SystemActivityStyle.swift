@@ -6,9 +6,9 @@ import SystemServices
 enum SystemActivityStyle {
     static func color(for level: ActivityLevel) -> Color {
         switch level {
-        case .low: .green
-        case .elevated: .yellow
-        case .high: .red
+        case .low: .readableGreen
+        case .elevated: .readableYellow
+        case .high: .readableRed
         }
     }
 
