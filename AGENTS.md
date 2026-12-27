@@ -18,7 +18,7 @@ Don't commit a generated project or add an Xcode project of your own.
 | `Sources/Widgets/*` | One target per built-in widget (`ClockWidget`, `TimerWidgets`, and so on), plus `BuiltInWidgets`, the list of them. `docs/widgets.md` and the README's Widgets table cover every widget; tests check both. |
 | `Sources/ScriptedWidgetRuntime` | Scripted (JavaScript) widgets: manifest and package loading, the tile description, limits, and the JavaScriptCore engine (`ScriptedWidgetEngine`, an actor). No UI; nonisolated like `DockCore`. |
 | `Sources/Widgets/ScriptedWidgets` | The `Scripted Widget` host: the tile that draws a `ScriptedTile`, the settings view built from a manifest, and the library that scans the Widgets folder. |
-| `Examples/Widgets` | Sample scripted widgets. `hello` is loaded by the tests. |
+| `Examples/Widgets` | Sample scripted widgets. `hello` and `github-stars` are loaded by the tests. |
 | `Sources/DockShell` | The dock panel: `DockPanel`, `DockController` (frame math, auto-hide, magnification), views, drag and drop. |
 | `App/OpenDock` | The `@main` menu bar app, the AppKit-hosted Settings window, and menus. |
 | `App/Resources` | `Info.plist`, entitlements, app icon. |

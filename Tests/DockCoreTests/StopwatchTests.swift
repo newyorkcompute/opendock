@@ -85,6 +85,22 @@ struct StopwatchTests {
         #expect(stopwatch.slowestLap?.number == 3)
     }
 
+    @Test func lapsTextIsATableWithTheOldestLapFirst() {
+        var stopwatch = Stopwatch()
+        #expect(stopwatch.lapsText == "Lap\tTime\tTotal")
+        stopwatch.start(at: t0)
+        stopwatch.lap(at: t0 + 42.3)
+        stopwatch.lap(at: t0 + 82.1)
+        stopwatch.lap(at: t0 + 3723.5)
+        #expect(
+            stopwatch.lapsText == """
+                Lap\tTime\tTotal
+                1\t00:42.3\t00:42.3
+                2\t00:39.8\t01:22.1
+                3\t1:00:41.4\t1:02:03.5
+                """)
+    }
+
     @Test func resetClearsEverything() {
         var stopwatch = Stopwatch()
         stopwatch.start(at: t0)

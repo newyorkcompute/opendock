@@ -13,14 +13,15 @@ and save state across launches. They still can't react to clicks; see [Status](#
 ## Try it
 
 `Examples/Widgets/hello` is a complete widget that only draws. `open-meteo` fetches a public
-forecast, and `tally` keeps a counter in storage. To run one of them:
+forecast, `tally` keeps a counter in storage, and `github-stars` does both: it fetches a
+repository's star count and saves it for when a request fails. To run one of them:
 
 ```sh
 mkdir -p ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets
 cp -R Examples/Widgets/hello ~/Library/Application\ Support/com.newyorkcompute.opendock/Widgets/
 ```
 
-Use `open-meteo` or `tally` in place of `hello` for the other two. Or, in Settings > Widgets,
+Use `open-meteo`, `tally` or `github-stars` in place of `hello` for the others. Or, in Settings > Widgets,
 choose **Add Scripted Widget…**, pick the folder (or a `.zip` of it), and confirm. The sheet
 lists what the widget is allowed to do. OpenDock copies it to
 `Widgets/<id>` from the manifest. **Remove** deletes that folder and its saved data.

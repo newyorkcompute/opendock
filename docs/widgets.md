@@ -54,6 +54,7 @@ The current time and date.
 | --- | --- | --- | --- |
 | `showSeconds` | `"true"` or `"false"` | `"false"` | Show seconds in the time. |
 | `showDate` | `"true"` or `"false"` | `"true"` | Show the weekday and day of the month under the time. |
+| `hourFormat` | One of `"automatic"`, `"twelve"`, or `"twentyFour"` | `"automatic"` | Show the time with 12 or 24 hours, or as the Mac's region does. |
 | `timeZone` | An IANA time zone name such as `"Europe/Oslo"`, or `""` for the Mac's time zone | `""` | Show the time in this zone instead of the Mac's, for a world clock. |
 | `label` | Any text | `""` | A short caption, such as a city name, shown under the time instead of the date. |
 

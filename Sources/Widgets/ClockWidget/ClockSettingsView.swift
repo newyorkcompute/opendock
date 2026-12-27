@@ -18,6 +18,16 @@ struct ClockSettingsView: View {
             Toggle("Show seconds", isOn: updater.boolBinding(ClockSettings.showSeconds, in: instance))
             Toggle("Show date", isOn: updater.boolBinding(ClockSettings.showDate, in: instance))
 
+            Picker(
+                "Hour format",
+                selection: updater.choiceBinding(
+                    ClockSettings.hourFormat, in: instance, default: ClockHourFormat.automatic)
+            ) {
+                Text("Automatic").tag(ClockHourFormat.automatic)
+                Text("12-hour").tag(ClockHourFormat.twelve)
+                Text("24-hour").tag(ClockHourFormat.twentyFour)
+            }
+
             Picker("Time zone", selection: updater.stringBinding(ClockSettings.timeZone, in: instance)) {
                 Text("System").tag("")
                 ForEach(Self.zoneIdentifiers, id: \.self) { id in

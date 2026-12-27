@@ -1,0 +1,32 @@
+{
+  "apiVersion": 1,
+  "id": "com.example.github-stars",
+  "name": "GitHub Stars",
+  "version": "1.0.0",
+  "summary": "How many stars a GitHub repository has.",
+  "symbol": "star",
+  "main": "main.js",
+  "author": "OpenDock contributors",
+  "homepage": "https://github.com/newyorkcompute/opendock/tree/main/Examples/Widgets/github-stars",
+  "settings": [
+    {
+      "key": "repository",
+      "title": "Repository",
+      "type": "text",
+      "default": "newyorkcompute/opendock",
+      "summary": "A public repository, as owner/name."
+    },
+    {
+      "key": "refreshMinutes",
+      "title": "Refresh every",
+      "type": "integer",
+      "min": 15,
+      "max": 60,
+      "default": 15,
+      "summary": "How often to ask GitHub again, in minutes. GitHub limits requests made without an account."
+    }
+  ],
+  "permissions": {
+    "network": ["api.github.com"]
+  }
+}

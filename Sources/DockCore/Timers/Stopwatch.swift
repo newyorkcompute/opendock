@@ -60,6 +60,18 @@ public struct Stopwatch: Equatable, Sendable {
     public var fastestLap: Lap? { laps.count >= 2 ? laps.min { $0.duration < $1.duration } : nil }
     public var slowestLap: Lap? { laps.count >= 2 ? laps.max { $0.duration < $1.duration } : nil }
 
+    /// The laps as a table to paste elsewhere, oldest first: a header, then one lap per line,
+    /// with tabs between the columns so a spreadsheet splits them.
+    public var lapsText: String {
+        let rows = laps.map { lap in
+            [
+                String(lap.number), TimerFormatting.stopwatch(lap.duration, tenths: true),
+                TimerFormatting.stopwatch(lap.total, tenths: true),
+            ]
+        }
+        return ([["Lap", "Time", "Total"]] + rows).map { $0.joined(separator: "\t") }.joined(separator: "\n")
+    }
+
     // MARK: Controls
 
     public mutating func start(at now: Date) {

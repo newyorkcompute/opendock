@@ -32,6 +32,10 @@ struct ClockSettings {
     static let showDate = WidgetSettingKey(
         "showDate", type: .bool, default: "true",
         summary: "Show the weekday and day of the month under the time.")
+    static let hourFormat = WidgetSettingKey(
+        "hourFormat", type: .choice(ClockHourFormat.allCases.map(\.rawValue)),
+        default: ClockHourFormat.automatic.rawValue,
+        summary: "Show the time with 12 or 24 hours, or as the Mac's region does.")
     static let timeZone = WidgetSettingKey(
         "timeZone", type: .timeZone, default: "",
         summary: "Show the time in this zone instead of the Mac's, for a world clock.")
@@ -39,12 +43,15 @@ struct ClockSettings {
         "label", type: .text, default: "",
         summary: "A short caption, such as a city name, shown under the time instead of the date.")
 
-    static let schema = WidgetSettingsSchema([showSeconds, showDate, timeZone, label])
+    static let schema = WidgetSettingsSchema([showSeconds, showDate, hourFormat, timeZone, label])
 
     let instance: WidgetInstance
 
     var showSeconds: Bool { Self.showSeconds.boolValue(in: instance.settings) }
     var showDate: Bool { Self.showDate.boolValue(in: instance.settings) }
+    var hourFormat: ClockHourFormat {
+        ClockHourFormat(rawValue: Self.hourFormat.value(in: instance.settings)) ?? .automatic
+    }
     var label: String { Self.label.value(in: instance.settings).trimmingCharacters(in: .whitespaces) }
 
     /// The configured zone, or the system zone when unset or unrecognized.

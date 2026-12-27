@@ -50,7 +50,9 @@ struct ClockTileView: View {
     }
 
     private func time(_ date: Date, settings: ClockSettings) -> WidgetTimeOfDay {
-        WidgetTimeOfDay(date, seconds: settings.showSeconds, locale: locale, timeZone: settings.timeZone)
+        WidgetTimeOfDay(
+            date, seconds: settings.showSeconds, locale: settings.hourFormat.locale(from: locale),
+            timeZone: settings.timeZone)
     }
 
     private func caption(_ date: Date, settings: ClockSettings) -> String? {
