@@ -330,7 +330,7 @@ struct EmptyProfilePlaceholder: View {
                     .foregroundStyle(.secondary)
             }
             .frame(width: iconSize, height: iconSize)
-            .padding(edge.facingSide, 6) // keep baseline aligned with apps
+            .padding(edge.facingSide, DockRowMetrics.indicatorRoom) // keep baseline aligned with apps
             .contentShape(Rectangle())
             .onTapGesture { controller.promptForApp() }
             .help("Add apps to this profile")

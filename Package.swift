@@ -260,7 +260,7 @@ let package = Package(
         /// The dock panel's models. Its windows and views need a screen, so they have no tests.
         .testTarget(
             name: "DockShellTests",
-            dependencies: ["DockCore", "DockShell"],
+            dependencies: ["DockCore", "DockShell", "DockWidgetKit"],
             swiftSettings: baseSettings
         ),
     ]

@@ -46,8 +46,12 @@ nonisolated struct DockRowMetrics: Equatable {
     var spacing: CGFloat { max(6, iconSize * 0.14) }
     /// Padding between the surface's ends and the first and last item.
     var endPadding: CGFloat { 10 }
-    /// Padding between the surface's sides and the items.
-    var sidePadding: CGFloat { 8 }
+    /// Padding between the surface's sides and the icons, the same on both, so the icons sit
+    /// in the middle of the dock.
+    var iconPadding: CGFloat { 11 }
+    /// Padding between the surface's near side and the items. The running indicators are in
+    /// the icons' padding, so it's what they leave of it.
+    var baselinePadding: CGFloat { iconPadding - Self.indicatorRoom }
     /// Distance from the surface to the screen edge (the window reaches the edge).
     var edgeInset: CGFloat { 10 }
     /// Room around the surface for its shadow.
@@ -57,6 +61,10 @@ nonisolated struct DockRowMetrics: Equatable {
     /// Length of the gap that previews where files dragged in from Finder will land.
     var dropGapWidth: CGFloat { iconSize + spacing }
     var cornerRadius: CGFloat { max(16, iconSize * 0.42) }
+
+    /// Room for the running indicator between an icon and the baseline: a 4-point dot and a
+    /// 2-point gap (see `DockBaselineStack`). Items without an indicator leave it empty.
+    static let indicatorRoom: CGFloat = 6
 
     static let labelHeight: CGFloat = 24
     /// The widest a label gets beside a side-edge dock; longer names are truncated. The
@@ -324,8 +332,8 @@ nonisolated struct DockMagnifyingLayout: Layout {
         // Past that, room for the label, or for the top of a launch bounce if that's further.
         let growth = metrics.iconSize * (metrics.peakScale - 1)
         let headroom = max(metrics.labelSpace, metrics.launchBounceHeight)
-        let beyond = max(metrics.sidePadding + metrics.shadowMargin / 2, growth + headroom)
-        let depth = metrics.edgeInset + metrics.sidePadding + row.thickness + beyond
+        let beyond = max(metrics.iconPadding + metrics.shadowMargin / 2, growth + headroom)
+        let depth = metrics.edgeInset + metrics.baselinePadding + row.thickness + beyond
         return metrics.axis.size(
             length: ceil(row.restingLength + metrics.dropGapWidth + 2 * end),
             thickness: ceil(depth)
@@ -338,7 +346,7 @@ nonisolated struct DockMagnifyingLayout: Layout {
         let row = measure(subviews, withGap: true)
         let rowStart = space.middle - row.restingLength / 2
         // The items' near sides all sit here; magnified, they grow away from the edge.
-        let baseline = metrics.edgeInset + metrics.sidePadding
+        let baseline = metrics.edgeInset + metrics.baselinePadding
 
         let magnified = DockMagnification.row(
             row.slots,
@@ -399,7 +407,7 @@ nonisolated struct DockMagnifyingLayout: Layout {
             along: leading - metrics.endPadding,
             length: (trailing - leading) + 2 * metrics.endPadding,
             depth: metrics.edgeInset,
-            thickness: row.thickness + 2 * metrics.sidePadding
+            thickness: metrics.baselinePadding + row.thickness + metrics.iconPadding
         )
         // From the screen edge to the far side of the surface or of the furthest-reaching
         // magnified item.
