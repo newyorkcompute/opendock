@@ -149,11 +149,12 @@ public struct ScriptedWidgetPackage: Equatable, Sendable, Identifiable {
         public var folderName: String { directory.lastPathComponent }
     }
 
-    /// A symlink whose target leaves the package is a failed load, not a file we read.
+    /// A symlink whose target leaves the package is a failed load, not a file we read. Hidden
+    /// ones count: `main` may name a hidden file.
     private static func rejectEscapingSymlinks(in root: URL) throws(ScriptedWidgetError) {
         guard
             let enumerator = FileManager.default.enumerator(
-                at: root, includingPropertiesForKeys: [.isSymbolicLinkKey], options: [.skipsHiddenFiles])
+                at: root, includingPropertiesForKeys: [.isSymbolicLinkKey])
         else { return }
         for case let item as URL in enumerator {
             let isLink = (try? item.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
