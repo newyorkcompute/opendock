@@ -217,9 +217,13 @@ private struct InstallConfirmation: View {
                     Text(line).font(.caption)
                 }
             }
-            if inspection.replacesExisting {
-                Text("This replaces the installed copy. Saved data next to the widget is kept.")
-                    .font(.caption)
+            if let existing = inspection.replacing {
+                Text(
+                    verbatim:
+                        "This replaces \(existing.name) \(existing.version), which is installed, and can read its saved data and settings. Continue only if it's from the same author."
+                )
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()

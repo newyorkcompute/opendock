@@ -216,6 +216,8 @@ struct ManifestTests {
         #expect(!ScriptedWidgetManifest.isValidID("hello."))
         #expect(!ScriptedWidgetManifest.isValidID("a.b/c"))
         #expect(!ScriptedWidgetManifest.isValidID("ü.b"))
+        #expect(!ScriptedWidgetManifest.isValidID("com.example.hello.storage.json"))
+        #expect(!ScriptedWidgetManifest.isValidID("com.example.hello.Storage.JSON"))
         #expect(!ScriptedWidgetManifest.isValidID(String(repeating: "a", count: 100) + ".b"))
     }
 }
