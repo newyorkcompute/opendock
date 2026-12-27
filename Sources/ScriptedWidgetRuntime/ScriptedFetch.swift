@@ -77,6 +77,9 @@ public enum ScriptedFetchPolicy {
     /// Headers a script can't set. The host owns the connection.
     public static let blockedHeaders: Set<String> = ["host", "content-length", "transfer-encoding", "connection"]
 
+    /// Headers that carry a sign-in, dropped when a redirect leads to another host, as browsers do.
+    static let credentialHeaders: Set<String> = ["authorization", "cookie"]
+
     public static let redirectStatuses: Set<Int> = [301, 302, 303, 307, 308]
 
     /// Checks the request before any connection. A denied host throws `networkDenied`.
@@ -97,9 +100,29 @@ public enum ScriptedFetchPolicy {
         }
     }
 
-    /// Drops headers the host owns. Names are compared case-insensitively.
+    /// Drops headers the host owns, and ones that aren't a single well-formed header: a line
+    /// break in a value could smuggle in another. Names are compared case-insensitively.
     public static func filteredHeaders(_ headers: [String: String]) -> [String: String] {
-        headers.filter { !blockedHeaders.contains($0.key.lowercased()) }
+        headers.filter { name, value in
+            isHeaderName(name) && !blockedHeaders.contains(name.lowercased())
+                && !value.unicodeScalars.contains { $0 == "\r" || $0 == "\n" || $0 == "\0" }
+        }
+    }
+
+    /// Whether `name` is an HTTP token (RFC 9110).
+    private static func isHeaderName(_ name: String) -> Bool {
+        !name.isEmpty
+            && name.unicodeScalars.allSatisfy { scalar in
+                scalar.isASCII
+                    && (scalar.properties.isAlphabetic || ("0" ... "9").contains(scalar)
+                        || "!#$%&'*+-.^_`|~".unicodeScalars.contains(scalar))
+            }
+    }
+
+    /// The headers to send to `next` after a redirect from `current`.
+    static func headers(_ headers: [String: String], redirectedFrom current: URL, to next: URL) -> [String: String] {
+        guard current.host?.lowercased() != next.host?.lowercased() || current.port != next.port else { return headers }
+        return headers.filter { !credentialHeaders.contains($0.key.lowercased()) }
     }
 
     /// Resolves a redirect, or `.none` when `status` isn't one we follow.
@@ -167,7 +190,7 @@ public struct ScriptedFetchClient: Sendable {
         var url = url
         var method = method.uppercased()
         var body = body
-        let headers = ScriptedFetchPolicy.filteredHeaders(headers)
+        var headers = ScriptedFetchPolicy.filteredHeaders(headers)
         for hop in 0 ... limits.maxRedirects {
             try ScriptedFetchPolicy.validate(url: url, method: method, body: body, patterns: patterns, limits: limits)
             let response = await transport.send(
@@ -191,6 +214,7 @@ public struct ScriptedFetchClient: Sendable {
                 if hop == limits.maxRedirects {
                     throw .fetchFailed("the response was redirected more than \(limits.maxRedirects) times.")
                 }
+                headers = ScriptedFetchPolicy.headers(headers, redirectedFrom: url, to: next)
                 url = next
                 method = nextMethod
                 body = nextBody
