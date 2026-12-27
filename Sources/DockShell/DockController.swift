@@ -345,7 +345,7 @@ public final class DockController {
         if animated {
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = self.dockMotionDuration(0.22)
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                context.timingFunction = .dockEaseOut
                 panel.animator().setFrame(frame, display: true)
             }
         } else {
@@ -483,6 +483,7 @@ public final class DockController {
                 [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.shellState.hoveredItemID = nil
+                    self?.noteRelease()
                     self?.shellState.beginInteraction()
                 }
             },
@@ -523,8 +524,11 @@ public final class DockController {
             shellState.isVisible = true
             return
         }
-        panel.setFrame(hiddenFrame(on: screen), display: false)
-        panel.alphaValue = 0
+        // Called back while still sliding out, the dock turns around from where it is.
+        if !panel.isVisible {
+            panel.setFrame(hiddenFrame(on: screen), display: false)
+            panel.alphaValue = 0
+        }
         panel.orderFrontRegardless()
         shellState.isVisible = true
         slideSerial += 1
@@ -532,7 +536,7 @@ public final class DockController {
         NSAnimationContext.runAnimationGroup(
             { context in
                 context.duration = self.dockMotionDuration(0.22)
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                context.timingFunction = .dockEaseOut
                 panel.animator().setFrame(shownFrame(on: screen), display: true)
                 panel.animator().alphaValue = 1
             },
@@ -568,7 +572,7 @@ public final class DockController {
         NSAnimationContext.runAnimationGroup(
             { context in
                 context.duration = self.dockMotionDuration(0.2)
-                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                context.timingFunction = .dockEaseOut
                 panel.animator().setFrame(self.hiddenFrame(on: screen), display: true)
                 panel.animator().alphaValue = 0
             },

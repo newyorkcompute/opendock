@@ -110,7 +110,7 @@ extension ProfileScrollGesture.Event {
 
 extension Animation {
     /// A profile switch: one row of items gives way to the other.
-    static let dockProfileSwap = Animation.easeInOut(duration: 0.3)
+    static let dockProfileSwap = Animation.dockEaseOut(duration: 0.25)
 }
 
 extension AnyTransition {

@@ -79,7 +79,7 @@ struct SegmentedBar: View {
                 .clipShape(Capsule())
             }
         }
-        .animationRespectingReduceMotion(.easeOut(duration: 0.4), value: segments.map(\.fraction))
+        .animationRespectingReduceMotion(.easeOut(duration: 0.3), value: segments.map(\.fraction))
         .accessibilityHidden(true)
     }
 }

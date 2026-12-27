@@ -17,6 +17,7 @@ struct MinimizedWindowItemView: View {
     var body: some View {
         DockBaselineStack {
             icon
+                .dockPressFeedback(.minimized(window.id))
         } indicator: {
             Color.clear.frame(width: 4, height: 4) // keep baseline aligned with apps
         }

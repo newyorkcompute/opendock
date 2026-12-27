@@ -99,12 +99,21 @@ extension DockController {
     /// the windows only once it opens).
     func installContextClickMonitor() {
         guard contextClickMonitor == nil else { return }
-        contextClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) {
+        contextClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [
+            .rightMouseDown, .leftMouseDown, .leftMouseUp,
+        ]) {
             [weak self] event in
             let windowNumber = event.windowNumber
+            if event.type == .leftMouseUp {
+                MainActor.assumeIsolated { self?.noteRelease() }
+                return event
+            }
             if event.type == .leftMouseDown {
                 let location = event.locationInWindow
-                MainActor.assumeIsolated { self?.notePress(inWindow: windowNumber, at: location) }
+                let opensMenu = event.modifierFlags.contains(.control)
+                MainActor.assumeIsolated {
+                    self?.notePress(inWindow: windowNumber, at: location, opensMenu: opensMenu)
+                }
             }
             guard event.type == .rightMouseDown || event.modifierFlags.contains(.control) else { return event }
             let handled = MainActor.assumeIsolated { self?.handleContextClick(inWindow: windowNumber) ?? false }

@@ -62,6 +62,7 @@ extension DockController {
 
     /// Drop all hover state at once, e.g. when the dock slides away.
     func resetMagnification() {
+        noteRelease()
         removeHoverMonitor()
         shellState.isPointerInside = false
         shellState.hoveredItemID = nil

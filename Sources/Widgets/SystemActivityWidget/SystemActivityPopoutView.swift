@@ -197,7 +197,7 @@ private struct CoreBars: View {
                     "Core \(core.total == 0 ? "idle" : SystemActivityFormatting.percent(core.total))")
             }
         }
-        .animationRespectingReduceMotion(.easeOut(duration: 0.4), value: cores)
+        .animationRespectingReduceMotion(.easeOut(duration: 0.3), value: cores)
     }
 }
 

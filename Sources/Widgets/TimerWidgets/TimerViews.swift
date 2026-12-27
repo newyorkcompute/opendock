@@ -18,6 +18,8 @@ struct TimerButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .bold))
+                .contentTransition(.symbolEffect(.replace)) // play and pause turn into each other
+                .animationRespectingReduceMotion(.snappy(duration: 0.25), value: symbol)
                 .frame(width: hitSize, height: hitSize)
                 .contentShape(Rectangle())
         }
