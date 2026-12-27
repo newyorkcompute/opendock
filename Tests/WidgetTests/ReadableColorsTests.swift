@@ -11,10 +11,10 @@ struct ReadableColorsTests {
     /// The tile's surface on white and on the light window gray: both with 6% black over them.
     private static let lightTiles = [0.94, 0.87]
 
-    private static let textColors: [Color] = [
+    nonisolated private static let textColors: [Color] = [
         .readableGreen, .readableOrange, .readableRed, .readableTeal, .readableBlue,
     ]
-    private static let graphicColors: [Color] = [
+    nonisolated private static let graphicColors: [Color] = [
         .readableYellow, WeatherSymbolPalette.cloud, WeatherSymbolPalette.sun, WeatherSymbolPalette.moon,
     ]
 
@@ -46,6 +46,7 @@ struct ReadableColorsTests {
         #expect(cloudy.first == WeatherSymbolPalette.cloud)
         #expect(cloudy.second == WeatherSymbolPalette.sun)
         #expect(cloudy.third == WeatherSymbolPalette.rain)
+        #expect(WeatherSymbolPalette.layers(of: "cloud.bolt.rain.fill").second == WeatherSymbolPalette.rain)
         #expect(WeatherSymbolPalette.layers(of: "sun.max.fill").first == WeatherSymbolPalette.sun)
         #expect(WeatherSymbolPalette.layers(of: "snowflake").first == WeatherSymbolPalette.rain)
     }

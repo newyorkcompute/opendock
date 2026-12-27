@@ -126,7 +126,7 @@ struct WeatherSymbol: View {
 
 /// The light mode colors of a weather symbol's layers, in the order the symbol has them: the
 /// cloud, then what's beside or under it. Symbols with fewer layers ignore the rest.
-enum WeatherSymbolPalette {
+nonisolated enum WeatherSymbolPalette {
     struct Layers: Equatable {
         var first: Color
         var second: Color
@@ -139,6 +139,8 @@ enum WeatherSymbolPalette {
     static let rain = Color.readableBlue
 
     static func layers(of name: String) -> Layers {
+        // Its bolt is part of the cloud's layer, unlike in `cloud.bolt.fill`.
+        if name == "cloud.bolt.rain.fill" { return Layers(first: cloud, second: rain, third: rain) }
         let parts = name.split(separator: ".").filter { $0 != "fill" }
         let colors = parts.compactMap { part -> Color? in
             switch part {
