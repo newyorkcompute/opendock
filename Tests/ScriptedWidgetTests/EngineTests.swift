@@ -204,6 +204,45 @@
             #expect(await !atLoad.isLoaded)
         }
 
+        /// Promise callbacks run after the call that made them, each as its own piece of work. The
+        /// scripts end by themselves after 3 seconds, so a failure here can't hang the tests.
+        /// One at a time and briefly: each keeps a processor busy, and tests of timers run alongside.
+        @Test(
+            .serialized,
+            arguments: [
+                "function spin() { if (Date.now() < end) return Promise.resolve().then(spin); opendock.log('ended'); }",
+                "async function spin() { while (Date.now() < end) await 0; opendock.log('ended'); }",
+            ], ["load", "render", "update"])
+        func stopsAScriptThatKeepsMakingPromises(spin: String, phase: String) async throws {
+            var limits = ScriptedWidgetLimits()
+            limits.loadTimeout = 0.05
+            limits.renderTimeout = 0.05
+            limits.updateCPUTimeout = 0.05
+            limits.updateTimeout = 0.5
+            let lines = LogSink()
+            let directory = try SampleWidget.makePackage(
+                manifest: SampleWidget.manifest(),
+                script: """
+                    let end = 0;
+                    \(spin)
+                    function start(now) { if (now === "\(phase)") { end = Date.now() + 3000; spin(); } }
+                    start("load");
+                    function render() { start("render"); return { elements: [] }; }
+                    function update() { start("update"); return null; }
+                    """)
+            let engine = ScriptedWidgetEngine(
+                package: try ScriptedWidgetPackage.load(from: directory), limits: limits
+            ) { lines.append($0) }
+            let started = Date()
+            try? await engine.load()
+            _ = try? await engine.render(settings: [:])
+            _ = try? await engine.update(settings: [:])
+            let elapsed = Date().timeIntervalSince(started)
+            #expect(elapsed > 0.04, "the loop should run until the limit stops it")
+            #expect(elapsed < 2)
+            #expect(lines.all.isEmpty)
+        }
+
         @Test func forwardsLogLines() async throws {
             let lines = LogSink()
             let directory = try SampleWidget.makePackage(
