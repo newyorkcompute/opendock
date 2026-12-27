@@ -112,9 +112,7 @@ public final class MediaRemoteHelperProvider: NowPlayingProvider {
         }
         // No stream running: send through a short-lived helper instead.
         let oneShot = makeProcess(entryPoint: "opendock_nowplaying_send")
-        oneShot.environment = ProcessInfo.processInfo.environment.merging(["OPENDOCK_NOWPLAYING_COMMAND": name]) {
-            _, new in new
-        }
+        oneShot.environment?["OPENDOCK_NOWPLAYING_COMMAND"] = name
         oneShot.standardOutput = FileHandle.nullDevice
         oneShot.standardError = FileHandle.nullDevice
         do {
@@ -146,7 +144,15 @@ public final class MediaRemoteHelperProvider: NowPlayingProvider {
         let process = Process()
         process.executableURL = perlURL
         process.arguments = ["-e", Self.perlScript, "--", libraryURL.path, entryPoint]
+        process.environment = Self.environment(from: ProcessInfo.processInfo.environment)
         return process
+    }
+
+    /// `inherited` without the variables that make Perl or the dynamic linker load other code,
+    /// such as `PERL5OPT`. Another program can set those for every app (`launchctl setenv`), and
+    /// its code would then run with the permissions people gave OpenDock.
+    nonisolated static func environment(from inherited: [String: String]) -> [String: String] {
+        inherited.filter { name, _ in !name.hasPrefix("PERL") && !name.hasPrefix("DYLD_") }
     }
 
     private func launch() {
