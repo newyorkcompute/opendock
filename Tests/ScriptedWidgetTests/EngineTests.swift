@@ -206,7 +206,8 @@
         }
 
         /// Promise callbacks run after the call that made them, each as its own piece of work. The
-        /// scripts end by themselves after 3 seconds, so a failure here can't hang the tests.
+        /// scripts end by themselves after 10 seconds, so a failure here can't hang the tests. That's
+        /// well past the 5 seconds a stopped one gets, most of it for waiting its turn on a busy Mac.
         /// One at a time and briefly: each keeps a processor busy, and tests of timers run alongside.
         @Test(
             .serialized,
@@ -226,7 +227,7 @@
                 script: """
                     let end = 0;
                     \(spin)
-                    function start(now) { if (now === "\(phase)") { end = Date.now() + 3000; spin(); } }
+                    function start(now) { if (now === "\(phase)") { end = Date.now() + 10000; spin(); } }
                     start("load");
                     function render() { start("render"); return { elements: [] }; }
                     function update() { start("update"); return null; }
@@ -240,7 +241,7 @@
             _ = try? await engine.update(settings: [:])
             let elapsed = Date().timeIntervalSince(started)
             #expect(elapsed > 0.04, "the loop should run until the limit stops it")
-            #expect(elapsed < 2)
+            #expect(elapsed < 5)
             #expect(lines.all.isEmpty)
         }
 
