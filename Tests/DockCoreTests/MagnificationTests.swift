@@ -130,11 +130,11 @@ struct MagnificationTests {
         #expect(row.scales[3] < peak)
     }
 
-    @Test func widgetPeakAtDefaultSettingIs115() {
+    @Test func widgetPeakAtDefaultSettingIs130() {
         let peak = DockSettings.default.peakMagnification
         let widget = [DockMagnification.Slot(width: 120, growth: DockMagnification.widgetGrowth)]
         let row = DockMagnification.row(widget, pointer: 60, peakScale: peak, radius: radius)
-        #expect(abs(row.scales[0] - 1.15) < 1e-9)
+        #expect(abs(row.scales[0] - 1.3) < 1e-9)
     }
 
     @Test func widgetFollowsTheSameFalloffAsIcons() {
@@ -149,12 +149,16 @@ struct MagnificationTests {
         }
     }
 
-    @Test func wideWidgetPushesNeighborsNoFurtherThanOneIcon() {
-        // At full effect a tile three pitches wide grows less than one icon does.
-        let widget = DockMagnification.row(
-            iconsAroundWidget(), pointer: 3 * pitch + 1.5 * pitch, peakScale: 2, radius: radius)
-        let icon = DockMagnification.row(icons(9), pointer: center(of: 4), peakScale: 2, radius: radius)
-        #expect(widget.widths[3] - 3 * pitch < icon.widths[4] - pitch)
+    @Test(arguments: [1.2, 1.5, 2.0])
+    func hoveringAWideWidgetLengthensTheRowLessThanHoveringAnIcon(peak: Double) {
+        // The tile grows by more than one icon does, but fewer of its neighbors are in range.
+        func growth(_ slots: [DockMagnification.Slot], pointer: Double) -> Double {
+            let row = DockMagnification.row(slots, pointer: pointer, peakScale: peak, radius: radius)
+            return row.widths.reduce(0, +) - slots.reduce(0) { $0 + $1.width }
+        }
+        let widget = growth(iconsAroundWidget(), pointer: 3 * pitch + 1.5 * pitch)
+        let icon = growth(icons(9), pointer: center(of: 4))
+        #expect(widget < icon)
     }
 
     @Test func pointStaysUnderPointerOverWidgets() {

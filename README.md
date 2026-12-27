@@ -60,7 +60,7 @@ To check first that the zip was built by this repo's CI, run
   </tr>
   <tr>
     <td>Icons near the pointer grow with a smooth falloff and push their neighbors aside.</td>
-    <td>Widgets grow too, more gently, and slide out of the way.</td>
+    <td>Widgets grow too, a little less, and slide out of the way.</td>
   </tr>
 </table>
 
@@ -81,7 +81,7 @@ To check first that the zip was built by this repo's CI, run
   those, the apps you used last (like the Dock's recent apps)
 - Magnification like the Dock's: icons near the pointer grow with a smooth falloff and
   push their neighbors aside, with an adjustable size and a name label above the hovered item.
-  Widget tiles grow along with them, more gently, and stay sharp
+  Widget tiles grow along with them, a little less, and stay sharp
 - Fits itself to the screen: when the dock gets too long, its icons shrink, and grow back
   when there's room
 - Auto-hide with a configurable delay. In full-screen apps, hold the pointer at the dock's

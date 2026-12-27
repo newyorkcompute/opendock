@@ -28,11 +28,12 @@ public enum DockMagnification {
         }
     }
 
-    /// Share of the icons' growth that widget tiles get: 1.15× at the default 1.5×
-    /// magnification, from 1.06× at 1.2× to 1.3× at 2×. Tiles are two to three icons wide,
-    /// so at this share even a wide one pushes its neighbors about as far as one magnified
-    /// icon does, and its text grows by a couple of points instead of a size step.
-    public static let widgetGrowth = 0.3
+    /// Share of the icons' growth that widget tiles get: 1.3× at the default 1.5×
+    /// magnification, from 1.12× at 1.2× to 1.6× at 2×. Enough for a hovered tile to rise past
+    /// the dock's edge like an icon does, so it visibly zooms. Tiles are two to three icons
+    /// wide, so at the icons' full growth a wide one would push its neighbors much further
+    /// than an icon does.
+    public static let widgetGrowth = 0.6
 
     /// Share of the peak growth an item's slot gets.
     public static func growth(for item: DockItem) -> Double {
