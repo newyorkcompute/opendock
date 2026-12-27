@@ -89,7 +89,8 @@ public final class FocusModeMonitor {
 
     @ObservationIgnored private let source: any FocusStateSource
     @ObservationIgnored private var isWatching = false
-    @ObservationIgnored private var readTask: Task<Void, Never>?
+    /// The next scheduled read, if any. Tests wait for it.
+    @ObservationIgnored private(set) var readTask: Task<Void, Never>?
     @ObservationIgnored private var hasRetried = false
     @ObservationIgnored private let log = Logger(subsystem: "com.newyorkcompute.opendock", category: "FocusModeMonitor")
 

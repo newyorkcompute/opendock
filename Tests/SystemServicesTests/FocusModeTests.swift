@@ -162,9 +162,9 @@ struct FocusDatabaseFormatTests {
 @Suite("FocusModeMonitor")
 @MainActor
 struct FocusModeMonitorTests {
-    /// Long enough for a scheduled read to have happened, well short of a retry.
-    private func settle() async {
-        try? await Task.sleep(for: FocusModeMonitor.changeDelay * 2)
+    /// Waits for the scheduled read itself: on a busy Mac it can come later than any fixed time.
+    private func settle(_ monitor: FocusModeMonitor) async {
+        await monitor.readTask?.value
     }
 
     @Test func readsAndWatchesOnStart() async {
@@ -180,12 +180,12 @@ struct FocusModeMonitorTests {
 
         source.change(to: nil)
         #expect(monitor.activeModeID == work.id, "a change is read after a short delay, not at once")
-        await settle()
+        await settle(monitor)
         #expect(monitor.activeModeID == nil)
         #expect(monitor.activeMode == nil)
 
         source.change(to: doNotDisturb.id)
-        await settle()
+        await settle(monitor)
         #expect(monitor.activeMode == doNotDisturb)
         monitor.stop()
         #expect(!source.isWatching)
@@ -199,7 +199,7 @@ struct FocusModeMonitorTests {
         source.change(to: work.id)
         source.change(to: work.id)
         source.change(to: work.id)
-        await settle()
+        await settle(monitor)
         #expect(source.reads == readsAfterStart + 1)
         #expect(monitor.activeModeID == work.id)
     }
@@ -231,7 +231,7 @@ struct FocusModeMonitorTests {
         monitor.start()
         source.error = .accessDenied
         source.change(to: nil)
-        await settle()
+        await settle(monitor)
         #expect(monitor.access == .denied)
         #expect(monitor.activeModeID == nil)
         #expect(!source.isWatching)
@@ -244,10 +244,10 @@ struct FocusModeMonitorTests {
         source.snapshot.activeModeID = work.id
         source.error = .unavailable
         source.onChange?()
-        await settle()
+        await settle(monitor)
         #expect(monitor.access == .granted, "one failed read doesn't give up")
         source.error = nil
-        try? await Task.sleep(for: FocusModeMonitor.retryDelay * 2)
+        await settle(monitor)
         #expect(monitor.activeModeID == work.id)
     }
 
