@@ -70,53 +70,8 @@ jobs:
         # don't stop anyone's local build.
         run: swift build --build-tests --enable-code-coverage -Xswiftc -warnings-as-errors
 
-      # Temporary: at what depth main's JSON reader overflows a background thread, optimized.
-      - name: Stack probe
-        run: |
-          mkdir -p "$RUNNER_TEMP/probe" && cd "$RUNNER_TEMP/probe"
-          git -C "$GITHUB_WORKSPACE" show origin/main:Sources/ScriptedWidgetRuntime/ScriptedJSON.swift > ScriptedJSON.swift
-          cat > main.swift <<'SWIFT'
-          import Foundation
-          enum ScriptedWidgetError: Error { case storageUnreadable }
-          let depth = Int(CommandLine.arguments[1])!
-          let text = String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
-          let done = DispatchSemaphore(value: 0)
-          let thread = Thread {
-              let value = ScriptedJSON.parse(text)
-              print(depth, value == nil ? "nil" : "parsed")
-              print(depth, "encoded", (try? value?.encoded().count) ?? -1)
-              done.signal()
-          }
-          thread.stackSize = 512 * 1024
-          thread.start()
-          done.wait()
-          SWIFT
-          for flag in -O -Onone; do
-            swiftc -swift-version 6 $flag ScriptedJSON.swift main.swift -o "probe$flag"
-            for depth in 64 128 200 256 300 400 500 511 512; do
-              "./probe$flag" $depth || echo "$flag $depth died with $?"
-            done
-          done
-
       - name: swift test
         run: swift test --skip-build --enable-code-coverage
-
-      - name: Crash report
-        if: failure()
-        run: |
-          sleep 20
-          for f in ~/Library/Logs/DiagnosticReports/*.ips; do echo "== $f"; python3 -c '
-          import json,sys
-          r=json.loads(open(sys.argv[1]).read().split("\n",1)[1])
-          print(r.get("exception"), r.get("vmRegionInfo"), r.get("asi"))
-          t=[t for t in r["threads"] if t.get("triggered")][0]
-          print(t.get("queue"), t.get("name"))
-          for x in t["frames"][:40]: print(x.get("symbol"), x.get("sourceFile"), x.get("sourceLine"))
-          ' "$f"; done
-
-      # Temporary: a longer search, for the tests that only run on a Mac.
-      - name: Long random search
-        run: OPENDOCK_RANDOM_CASES=2000 swift test --skip-build --enable-code-coverage --filter 'RandomTileTests|RandomCalendarLinkTests'
 
       # Fails when a module drops below its minimum in scripts/coverage.py.
       - name: Coverage

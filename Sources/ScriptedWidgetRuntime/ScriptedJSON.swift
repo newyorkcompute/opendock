@@ -12,7 +12,7 @@ public enum ScriptedJSON: Equatable, Sendable {
     case object([String: ScriptedJSON])
 
     /// Deepest nesting `parse` reads. Everything here recurses, and scripts run on a background
-    /// thread with a 512 KB stack, which a few hundred levels overflow.
+    /// thread with a 512 KB stack, which 400 levels overflow in a debug build.
     static let maxDepth = 64
 
     /// Parses one JSON value. Numbers that aren't finite, values nested deeper than `maxDepth`,

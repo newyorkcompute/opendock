@@ -392,7 +392,7 @@
             #expect(try await second.render(settings: [:]).value.elements == [.text(ScriptedText("2"))])
         }
 
-        /// Reading a value nested this deep used to overflow the stack and take the dock down.
+        /// Reading a value nested this deep overflowed the stack in a debug build.
         @Test func storingAVeryDeepValueIsAScriptError() async throws {
             let script = """
                 function render() {
