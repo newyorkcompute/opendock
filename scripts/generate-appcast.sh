@@ -100,6 +100,9 @@ echo "▸ generate_appcast ($TAG)"
 (cd "$DIST" && shasum -a 256 -c "$(basename "$ZIP").sha256")
 grep -q 'sparkle:edSignature' "$DIST/appcast.xml" \
     || { echo "appcast.xml has no sparkle:edSignature" >&2; exit 1; }
+# generate_appcast signs the feed itself when the app requires that (SURequireSignedFeed).
+grep -q 'sparkle-signatures:' "$DIST/appcast.xml" \
+    || { echo "appcast.xml isn't signed as a whole, so installed copies would refuse it" >&2; exit 1; }
 grep -F -q "$PREFIX" "$DIST/appcast.xml" \
     || { echo "appcast.xml enclosure URL does not start with $PREFIX" >&2; exit 1; }
 echo "✓ $DIST/appcast.xml"
