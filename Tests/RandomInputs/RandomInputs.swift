@@ -50,7 +50,7 @@ public struct RandomInputs: RandomNumberGenerator {
     public mutating func number() -> Double {
         if chance(0.6) { return Double(int(-80 ... 800)) / 8 }
         return pick([
-            0, -0.0, 0.5, 1, -1, 1e-300, 1e15, 9_007_199_254_740_993, 9.3e18, -9.3e18, 1.8e19, 1e100, 1e308, -1e308,
+            0, -0.0, 0.5, 1, -1, 1e-300, 1e15, 9_007_199_254_740_992, 9.3e18, -9.3e18, 1.8e19, 1e100, 1e308, -1e308,
         ])
     }
 
