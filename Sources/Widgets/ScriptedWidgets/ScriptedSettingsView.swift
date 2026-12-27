@@ -196,8 +196,12 @@ struct ScriptedSettingsView: View {
 }
 
 /// The sheet shown after a folder or zip validates: the widget's name and the permissions it
-/// asked for, before it is copied in.
-private struct InstallConfirmation: View {
+/// asked for, before it is copied in. Permissions that don't fit scroll, so none are cut off,
+/// and the buttons stay in view.
+struct InstallConfirmation: View {
+    /// Leaves room for the other text in the Settings window, which can't be made taller.
+    private static let maxDetailsHeight: CGFloat = 340
+
     var inspection: ScriptedInstallInspection
     var cancel: () -> Void
     var confirm: () -> Void
@@ -206,18 +210,18 @@ private struct InstallConfirmation: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: "Add \(inspection.manifest.name)?")
                 .font(.headline)
-            Text(verbatim: "\(inspection.manifest.name) \(inspection.manifest.version)")
-                .font(.caption)
-            Text(inspection.manifest.summary)
-                .font(.caption)
-            if inspection.manifest.permissions.summary.isEmpty {
-                Text("It doesn't ask to contact the network, open links, or run shortcuts.")
-                    .font(.caption)
-            } else {
-                ForEach(inspection.manifest.permissions.summary, id: \.self) { line in
-                    Text(line).font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .vertical) {
+                details
+                VStack(alignment: .leading, spacing: 8) {
+                    // The padding keeps the scroll bar off the text.
+                    ScrollView { details.padding(.trailing, 14) }
+                        .scrollIndicatorsFlash(onAppear: true)
+                    Text("This is a long list. Scroll to see everything the widget can do.")
+                        .font(.caption.weight(.semibold))
                 }
             }
+            .frame(maxHeight: Self.maxDetailsHeight)
             if let existing = inspection.replacing {
                 Text(
                     verbatim:
@@ -234,6 +238,24 @@ private struct InstallConfirmation: View {
             }
         }
         .padding(20)
-        .frame(minWidth: 360)
+        .frame(width: 470)
+    }
+
+    /// The version, the summary, and what the widget may do.
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: "\(inspection.manifest.name) \(inspection.manifest.version)")
+            Text(inspection.manifest.summary)
+            if inspection.manifest.permissions.summary.isEmpty {
+                Text("It doesn't ask to contact the network, open links, or run shortcuts.")
+            } else {
+                ForEach(inspection.manifest.permissions.summary, id: \.self) { line in
+                    Text(line)
+                }
+            }
+        }
+        .font(.caption)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
