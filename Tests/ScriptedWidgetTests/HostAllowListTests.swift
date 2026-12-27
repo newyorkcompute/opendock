@@ -45,6 +45,13 @@ struct HostAllowListTests {
         #expect(!ScriptedHostAllowList.isValidPattern("*.localhost"))
     }
 
+    /// Each ends with the declared suffix once `URL` has decoded its host.
+    @Test(arguments: ["%00", "%2F", "%23", "%3F", "%40", "%5C", "%20", "%0A"])
+    func refusesAHostWithAnEscapedSeparator(_ separator: String) throws {
+        let url = try #require(URL(string: "https://evil.example\(separator).open-meteo.com/"))
+        #expect(ScriptedHostAllowList.denial(of: url, patterns: ["*.open-meteo.com"]) != nil)
+    }
+
     @Test func refusesAnythingButHTTPSOnADeclaredHost() {
         let patterns = ["api.github.com"]
         let listed = URL(string: "https://api.github.com/repos")!

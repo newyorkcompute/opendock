@@ -291,10 +291,12 @@ Rules, all applied before a request leaves the machine, and again for every redi
 - Redirects are not followed by the transport. OpenDock follows 301, 302, and 303 as GET
   without the body, and 307 and 308 with the same method and body, and only when the next URL
   is still on the list. An off-list or non-HTTPS redirect is the same error and is not
-  requested. More than 5 redirects fails.
+  requested. More than 5 redirects fails. `Authorization` and `Cookie` headers aren't sent on
+  to a different host.
 - One request or response may be 1 MB. Four fetches may be in flight. Each fetch has 10
   seconds, which fits inside `update`'s 10 second budget.
-- `Host`, `Content-Length`, `Transfer-Encoding`, and `Connection` are dropped. A missing
+- `Host`, `Content-Length`, `Transfer-Encoding`, and `Connection` are dropped, and so is
+  a header with a line break in it. A missing
   `User-Agent` is sent as `OpenDock`.
 - No cookies and no cache.
 
