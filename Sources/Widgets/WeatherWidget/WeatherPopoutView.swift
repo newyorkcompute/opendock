@@ -110,7 +110,7 @@ struct WeatherPopoutView: View {
                         if let chance = hour.precipitationProbability, chance >= 20 {
                             Text("\(chance)%")
                                 .font(.caption2)
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(Color.readableBlue)
                         }
                     }
                     .frame(minWidth: 36)

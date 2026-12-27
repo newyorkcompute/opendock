@@ -96,7 +96,7 @@ struct BatteryTileView: View {
     private var desktopContent: some View {
         Image(systemName: "powerplug.fill")
             .font(.system(size: iconSize * 0.36, weight: .semibold))
-            .foregroundStyle(.green)
+            .foregroundStyle(Color.readableGreen)
         VStack(alignment: textAlignment, spacing: 0) {
             WidgetPrimaryText("AC")
             WidgetSecondaryText("Power adapter")

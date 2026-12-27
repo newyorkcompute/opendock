@@ -211,7 +211,7 @@ struct StocksPopoutView: View {
                     .frame(minWidth: 64)
                     .background(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(StockStyle.color(for: quote.move).opacity(quote.move == .flat ? 0.15 : 0.85))
+                            .fill(StockStyle.pillColor(for: quote.move))
                     )
             } else {
                 Text("—")

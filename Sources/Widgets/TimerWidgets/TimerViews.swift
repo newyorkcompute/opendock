@@ -31,7 +31,7 @@ struct TimerButton: View {
 enum TimerStyle {
     /// Focus sessions are warm, breaks are green.
     static func color(for phase: FocusTimer.Phase) -> Color {
-        phase.isBreak ? .green : .orange
+        phase.isBreak ? .readableGreen : .readableOrange
     }
 
     /// A time of day in the user's clock format: "7:00 AM" or "07:00".
