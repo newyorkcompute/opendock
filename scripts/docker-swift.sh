@@ -14,6 +14,7 @@
 #
 # Environment:
 #   OPENDOCK_SWIFT_IMAGE  image to use (default: Docker Hub's swift:6.2, from Google's mirror)
+#   OPENDOCK_RANDOM_CASES how many cases each random test tries, for a longer search
 
 set -euo pipefail
 
@@ -70,7 +71,7 @@ flock -u 9
 swift_in_docker() {
     local dir="$1"
     shift
-    docker run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    docker run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp -e OPENDOCK_RANDOM_CASES \
         -v "$ROOT:$ROOT" -w "$dir" "$IMAGE" swift "$@"
 }
 
@@ -91,7 +92,7 @@ write() {
 PACKAGE="$ROOT/.build-linux/package"
 mkdir -p "$PACKAGE/Sources" "$PACKAGE/Tests"
 for path in Sources/DockCore Sources/ScriptedWidgetRuntime Tests/DockCoreTests Tests/ScriptedWidgetTests \
-    Examples docs; do
+    Tests/RandomInputs     Examples docs; do
     ln -sfn "$ROOT/$path" "$PACKAGE/$path"
 done
 
@@ -116,9 +117,11 @@ let package = Package(
         .target(name: "CoreGraphics"),
         .target(name: "DockCore", dependencies: shims, swiftSettings: settings),
         .target(name: "ScriptedWidgetRuntime", dependencies: ["DockCore"] + shims, swiftSettings: settings),
-        .testTarget(name: "DockCoreTests", dependencies: ["DockCore"] + shims, swiftSettings: settings),
+        .target(name: "RandomInputs", dependencies: shims, path: "Tests/RandomInputs", swiftSettings: settings),
         .testTarget(
-            name: "ScriptedWidgetTests", dependencies: ["DockCore", "ScriptedWidgetRuntime"] + shims,
+            name: "DockCoreTests", dependencies: ["DockCore", "RandomInputs"] + shims, swiftSettings: settings),
+        .testTarget(
+            name: "ScriptedWidgetTests", dependencies: ["DockCore", "ScriptedWidgetRuntime", "RandomInputs"] + shims,
             swiftSettings: settings),
     ]
 )

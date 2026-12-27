@@ -140,6 +140,8 @@ struct ManifestTests {
                 == .missingField("name"))
         #expect(failure(manifest(extra: ", \"main\": \"../other.js\"")) == .invalidMainPath("../other.js"))
         #expect(failure(manifest(extra: ", \"main\": \"/etc/passwd\"")) == .invalidMainPath("/etc/passwd"))
+        // The accent and the slash before it are one `Character`, which isn't "/".
+        #expect(failure(manifest(extra: ", \"main\": \"../\u{301}.js\"")) == .invalidMainPath("../\u{301}.js"))
         #expect(failure(manifest(permissions: #"{"clipboard": true}"#)) == .unknownPermission("clipboard"))
         #expect(failure(manifest(permissions: #"{"network": true}"#)) == .invalidPermission("network"))
         #expect(

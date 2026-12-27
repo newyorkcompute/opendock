@@ -223,14 +223,20 @@ let package = Package(
 
         // MARK: Tests
 
+        /// Seeded random input, for the tests that look for crashes with it.
+        .target(
+            name: "RandomInputs",
+            path: "Tests/RandomInputs",
+            swiftSettings: baseSettings
+        ),
         .testTarget(
             name: "DockCoreTests",
-            dependencies: ["DockCore"],
+            dependencies: ["DockCore", "RandomInputs"],
             swiftSettings: baseSettings
         ),
         .testTarget(
             name: "SystemServicesTests",
-            dependencies: ["DockCore", "SystemServices"],
+            dependencies: ["DockCore", "SystemServices", "RandomInputs"],
             resources: [.copy("Fixtures")],
             swiftSettings: baseSettings
         ),
@@ -240,7 +246,7 @@ let package = Package(
             name: "WidgetTests",
             dependencies: [
                 "DockCore", "DockWidgetKit", "BuiltInWidgets", "BatteryWidget", "CalendarWidget", "TimerWidgets",
-                "ScriptedWidgets", "ScriptedWidgetRuntime",
+                "ScriptedWidgets", "ScriptedWidgetRuntime", "RandomInputs",
             ],
             swiftSettings: baseSettings
         ),
@@ -248,7 +254,7 @@ let package = Package(
         /// exists) the engine against `Examples/Widgets/hello`.
         .testTarget(
             name: "ScriptedWidgetTests",
-            dependencies: ["DockCore", "ScriptedWidgetRuntime"],
+            dependencies: ["DockCore", "ScriptedWidgetRuntime", "RandomInputs"],
             swiftSettings: baseSettings
         ),
         /// The dock panel's models. Its windows and views need a screen, so they have no tests.

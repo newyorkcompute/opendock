@@ -73,6 +73,10 @@ jobs:
       - name: swift test
         run: swift test --skip-build --enable-code-coverage
 
+      # Temporary: a longer search, for the tests that only run on a Mac.
+      - name: Long random search
+        run: OPENDOCK_RANDOM_CASES=2000 swift test --skip-build --enable-code-coverage --filter 'RandomTileTests|RandomCalendarLinkTests'
+
       # Fails when a module drops below its minimum in scripts/coverage.py.
       - name: Coverage
         run: scripts/coverage.py "$(swift test --show-codecov-path)" --files --summary "$GITHUB_STEP_SUMMARY"

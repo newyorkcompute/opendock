@@ -8,6 +8,9 @@ import Synchronization
 public final class ScriptedWidgetStorage: Sendable {
     /// Longest key `set` accepts.
     public static let maxKeyLength = 128
+    /// Deepest nesting `set` accepts, the file's own object included. `JSONSerialization` writes
+    /// any depth but reads 512, so a deeper value would make the whole file unreadable.
+    static let maxDepth = 500
 
     public let fileURL: URL
     public let limits: ScriptedWidgetLimits
@@ -71,6 +74,9 @@ public final class ScriptedWidgetStorage: Sendable {
             let data = try Self.encode(next)
             guard data.count <= limits.maxStorageBytes else {
                 throw .storageTooLarge(bytes: data.count, limit: limits.maxStorageBytes)
+            }
+            guard !ScriptedTile.nests(data, deeperThan: Self.maxDepth) else {
+                throw .invalidSetting(key: key, detail: "the value is nested too deeply to store.")
             }
             do {
                 try data.write(to: fileURL, options: .atomic)

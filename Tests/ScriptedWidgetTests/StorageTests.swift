@@ -106,6 +106,15 @@ struct StorageTests {
         #expect(store.get(key) == nil)
     }
 
+    /// It would be written, and then the file couldn't be read again.
+    @Test func refusesAValueNestedTooDeeplyToReadBack() throws {
+        let store = try storage()
+        try store.set("count", value: .number(1))
+        let deep = (0 ..< 512).reduce(ScriptedJSON.null) { value, _ in .array([value]) }
+        #expect(throws: ScriptedWidgetError.self) { try store.set("deep", value: deep) }
+        #expect(try ScriptedWidgetStorage(fileURL: store.fileURL).get("count") == .number(1))
+    }
+
     @Test(arguments: [
         "null", "true", "false", "0", "1", "-2.5", "\"a \\\"quoted\\\" word\"", "[]", "[1,[true,null],{\"b\":\"c\"}]",
         "{\"a\":1,\"z\":[]}",
