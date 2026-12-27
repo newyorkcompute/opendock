@@ -75,7 +75,7 @@ public struct ScriptedWidgetManifest: Equatable, Sendable {
             throw .unsupportedAPIVersion(apiVersion)
         }
         guard Self.isValidID(id) else { throw .invalidID(id) }
-        guard !id.hasPrefix(Self.reservedIDPrefix) else { throw .reservedID(id) }
+        guard !id.lowercased().hasPrefix(Self.reservedIDPrefix) else { throw .reservedID(id) }
         for (field, value) in [("name", name), ("version", version), ("summary", summary)]
         where value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             throw .missingField(field)
@@ -128,10 +128,11 @@ public struct ScriptedWidgetManifest: Equatable, Sendable {
     // MARK: Rules
 
     /// Reverse-DNS-ish: letters, digits, dots, hyphens and underscores, 3 to 100 characters, with
-    /// at least one dot that isn't at either end or doubled.
+    /// at least one dot that isn't at either end or doubled. `com.example.a.storage.json` is where
+    /// `com.example.a` keeps its data, so it can't be another widget's folder.
     public static func isValidID(_ id: String) -> Bool {
         guard (3 ... 100).contains(id.count), id.contains("."), !id.hasPrefix("."), !id.hasSuffix("."),
-            !id.contains("..")
+            !id.contains(".."), !id.lowercased().hasSuffix(".storage.json")
         else { return false }
         return id.unicodeScalars.allSatisfy { scalar in
             scalar.isASCII

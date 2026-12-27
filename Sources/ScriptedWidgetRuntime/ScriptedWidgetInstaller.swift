@@ -6,8 +6,10 @@ import Foundation
 public struct ScriptedInstallInspection: Equatable, Sendable, Identifiable {
     public var source: URL
     public var manifest: ScriptedWidgetManifest
-    /// True when the Widgets folder already has this id. Replacing keeps the storage file.
-    public var replacesExisting: Bool
+    /// The installed widget with this id, if there is one. Replacing it keeps the storage file
+    /// and the settings of its tiles, so the new widget can read both.
+    public var replacing: ScriptedWidgetManifest?
+    public var replacesExisting: Bool { replacing != nil }
 
     public var id: String { source.path }
 }
@@ -22,9 +24,10 @@ public enum ScriptedWidgetInstaller {
     ) throws(ScriptedWidgetError) -> ScriptedInstallInspection {
         let staged = try stage(url, limits: limits)
         defer { staged.cleanup() }
-        let existing = ScriptedWidgetPackage.scan(widgetsDirectory).packages.contains { $0.id == staged.package.id }
+        try refuseLookalike(of: staged.package.id, in: widgetsDirectory)
+        let existing = ScriptedWidgetPackage.scan(widgetsDirectory).packages.first { $0.id == staged.package.id }
         return ScriptedInstallInspection(
-            source: url, manifest: staged.package.manifest, replacesExisting: existing)
+            source: url, manifest: staged.package.manifest, replacing: existing?.manifest)
     }
 
     /// Copies `url` (a folder, or a `.zip` of a folder or of its contents) into
@@ -36,6 +39,7 @@ public enum ScriptedWidgetInstaller {
         let staged = try stage(url, limits: limits, fileManager: fileManager)
         defer { staged.cleanup() }
         let id = staged.package.id
+        try refuseLookalike(of: id, in: widgetsDirectory)
         let destination = widgetsDirectory.appendingPathComponent(id, isDirectory: true)
         if staged.root.resolvingSymlinksInPath().standardizedFileURL.path
             == destination.resolvingSymlinksInPath().standardizedFileURL.path
@@ -93,6 +97,22 @@ public enum ScriptedWidgetInstaller {
             try fileManager.removeItem(at: storage)
         } catch {
             throw .installFailed("Couldn't remove the widget's saved state.")
+        }
+    }
+
+    /// Refuses an id that differs only in capitals from one already in use. On most Macs file
+    /// names ignore case, so the new widget would silently take over the other one's folder and
+    /// saved data.
+    private static func refuseLookalike(of id: String, in widgetsDirectory: URL) throws(ScriptedWidgetError) {
+        let folded = id.lowercased()
+        let installed = ScriptedWidgetPackage.scan(widgetsDirectory).packages.map(\.id)
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: widgetsDirectory.path)) ?? []
+        let used =
+            installed
+            + files.map { $0.hasSuffix(".storage.json") ? String($0.dropLast(".storage.json".count)) : $0 }
+        if let other = used.first(where: { $0 != id && $0.lowercased() == folded }) {
+            throw .installFailed(
+                "\(id) differs only in capitals from \(other), which is already in the Widgets folder.")
         }
     }
 
