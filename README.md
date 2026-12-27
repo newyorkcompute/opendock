@@ -77,8 +77,9 @@ To check first that the zip was built by this repo's CI, run
 - The Trash at the end of the dock, like the Dock's: its icon shows whether it's empty, a
   click opens it in Finder, the menu empties it, and dropping files on it trashes them
   (dropping a dock item removes it from the dock). Settings > Dock Items can hide it
-- Running-app indicators, with options to show running apps that aren't pinned and, after
-  those, the apps you used last (like the Dock's recent apps)
+- Running-app indicators, and running apps that aren't pinned after the ones that are, like
+  the Dock's (Settings > General can hide them). Optionally, the apps you used last come after
+  those, like the Dock's recent apps
 - Magnification like the Dock's: icons near the pointer grow with a smooth falloff and
   push their neighbors aside, with an adjustable size and a name label above the hovered item.
   Widget tiles grow along with them, more gently, and stay sharp

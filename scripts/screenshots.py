@@ -90,7 +90,7 @@ def write_layout(home, items):
         "profiles": [profile],
         "activeProfileID": profile["id"],
         # Badges would show real unread counts.
-        "settings": {"iconSize": 56, "showBadges": False},
+        "settings": {"iconSize": 56, "showBadges": False, "showRunningApps": False},
         "hasSeenWelcome": True,
     }
     folder = home / "Library/Application Support/com.newyorkcompute.opendock"

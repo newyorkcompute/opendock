@@ -34,7 +34,7 @@ public struct DockSettings: Hashable, Codable, Sendable {
     public var material: Material
     /// Show a small dot under running apps.
     public var showRunningIndicators: Bool
-    /// Show apps that are running but not pinned, after a divider.
+    /// Show apps that are running but not pinned, after a divider, as Apple's Dock always does.
     public var showRunningApps: Bool
     /// Magnify items near the pointer, like the Dock's Magnification setting.
     /// (Persisted under its original name, from when it was a simple hover scale.)
@@ -81,7 +81,7 @@ public struct DockSettings: Hashable, Codable, Sendable {
         autoHideDelay: Double = 0.4,
         material: Material = .glass,
         showRunningIndicators: Bool = true,
-        showRunningApps: Bool = false,
+        showRunningApps: Bool = true,
         hoverEffect: Bool = true,
         magnification: Double = 1.5,
         hideAppleDock: Bool = false,
