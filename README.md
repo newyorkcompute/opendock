@@ -7,6 +7,7 @@
 **An open-source custom Dock for macOS, with live widgets.**
 
 [![CI](https://github.com/newyorkcompute/opendock/actions/workflows/ci.yml/badge.svg)](https://github.com/newyorkcompute/opendock/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/newyorkcompute/opendock?include_prereleases&label=release)](https://github.com/newyorkcompute/opendock/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
 ![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
@@ -36,16 +37,19 @@ what's playing. Keep it beside Apple's Dock, or have it hide Apple's while it ru
 
 ## Install
 
-OpenDock is an early preview for macOS 15 or later, on Apple silicon and Intel.
+OpenDock is in beta. It needs macOS 15 or later and runs on Apple silicon and Intel.
 
-1. Download `OpenDock-<version>.zip` from
-   [Releases](https://github.com/newyorkcompute/opendock/releases), unzip it, and move
-   `OpenDock.app` to your Applications folder. If no release is listed yet,
+1. Download `OpenDock-<version>.zip` from the newest version on the
+   [Releases page](https://github.com/newyorkcompute/opendock/releases), unzip it, and move
+   `OpenDock.app` to your Applications folder. You can also
    [build it from source](#build-and-run).
 2. Open it. It isn't notarized by Apple yet, so macOS blocks it the first time: dismiss the
    warning, go to **System Settings > Privacy & Security**, scroll down, and click **Open
    Anyway**.
 3. Look for the dock icon in the menu bar. Settings, profiles, and Quit are there.
+
+A beta can update itself to the first full release, but not to another beta. Until that release
+is out, **Check for Updates…** won't find anything, so look at the Releases page for new betas.
 
 To check first that the zip was built by this repo's CI, run
 `gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
@@ -60,7 +64,7 @@ To check first that the zip was built by this repo's CI, run
   </tr>
   <tr>
     <td>Icons near the pointer grow with a smooth falloff and push their neighbors aside.</td>
-    <td>Widgets grow too, a little less, and slide out of the way.</td>
+    <td>Folders and the Trash magnify too, and widgets slide out of the way.</td>
   </tr>
 </table>
 
@@ -241,9 +245,9 @@ Nothing is recorded or saved. Allowing Screen Recording may need a restart of Op
 
 In Settings > Profiles > Focus, pick a profile for each Focus mode (Work, Sleep, Do Not
 Disturb, and any you've made). When that Focus turns on, the dock switches to the profile;
-"Don't change" leaves the dock alone. This needs Full Disk Access.
-When Focus turns off, the dock goes back to the profile it showed before, or stays, as you
-choose. If you switch profiles yourself while a Focus is on, that choice stands.
+"Don't change" leaves the dock alone. When Focus turns off, the dock goes back to the profile
+it showed before, or stays, as you choose. If you switch profiles yourself while a Focus is on,
+that choice stands. This needs Full Disk Access.
 
 <details>
 <summary><b>Why this needs Full Disk Access</b></summary>
@@ -385,8 +389,8 @@ validates its saved settings against the schema, and adds it to the widget docs;
 
 ## Roadmap
 
-Tracked as [GitHub issues](https://github.com/newyorkcompute/opendock/issues); the ones
-labeled `good first issue` are self-contained. Highlights:
+What's planned next. Bugs and ideas are tracked as
+[GitHub issues](https://github.com/newyorkcompute/opendock/issues).
 
 - Notarized releases, so the first open needs no extra step
 - Clickable [scripted widgets](docs/scripted-widgets.md): scripts can draw, fetch, and store, but not react to clicks yet
