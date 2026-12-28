@@ -230,6 +230,10 @@ if [[ -f "$ROOT/App/Resources/AppIcon.icns" ]]; then
     cp "$ROOT/App/Resources/AppIcon.icns" "$CONTENTS/Resources/AppIcon.icns"
 fi
 
+# Sparkle's license has to travel with copies of it, and so does ours.
+cp "$ROOT/LICENSE" "$CONTENTS/Resources/LICENSE.txt"
+cp "$ROOT/App/Resources/ThirdPartyLicenses.txt" "$CONTENTS/Resources/ThirdPartyLicenses.txt"
+
 # SwiftPM resource bundles (if any target declares resources).
 shopt -s nullglob
 for bundle in "$BIN_DIR"/*.bundle; do

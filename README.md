@@ -410,4 +410,5 @@ in [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE). OpenDock is inspired by [Dockset](https://dockset.app).
+MIT. See [LICENSE](LICENSE). Updates use [Sparkle](https://sparkle-project.org), whose license is in
+[ThirdPartyLicenses.txt](App/Resources/ThirdPartyLicenses.txt). OpenDock is inspired by [Dockset](https://dockset.app).
