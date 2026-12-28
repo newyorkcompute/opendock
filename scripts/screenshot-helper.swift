@@ -5,6 +5,7 @@ import AppKit
 //
 //   screenshot-helper display    print the area apps can use: "<x> <y> <width> <height> <scale>"
 //   screenshot-helper move x y   move the pointer
+//   screenshot-helper click x y  click there
 //   screenshot-helper backdrop   cover the main display with a plain gradient until killed
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -31,6 +32,18 @@ case "move":
         .post(tap: .cghidEventTap)
     // Give the window server time to take the event before this process goes away.
     usleep(20_000)
+case "click":
+    guard arguments.count == 3, let x = Double(arguments[1]), let y = Double(arguments[2]) else {
+        fputs("expected: click x y\n", stderr)
+        exit(2)
+    }
+    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+        CGEvent(
+            mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: x, y: y),
+            mouseButton: .left)?
+            .post(tap: .cghidEventTap)
+        usleep(60_000)
+    }
 case "backdrop":
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
@@ -53,6 +66,6 @@ case "backdrop":
     window.orderFrontRegardless()
     app.run()
 default:
-    fputs("expected display, move, or backdrop\n", stderr)
+    fputs("expected display, move, click, or backdrop\n", stderr)
     exit(2)
 }

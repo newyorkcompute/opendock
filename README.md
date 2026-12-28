@@ -7,6 +7,7 @@
 **An open-source custom Dock for macOS, with live widgets.**
 
 [![CI](https://github.com/newyorkcompute/opendock/actions/workflows/ci.yml/badge.svg)](https://github.com/newyorkcompute/opendock/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/newyorkcompute/opendock?include_prereleases&label=release)](https://github.com/newyorkcompute/opendock/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
 ![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
@@ -19,7 +20,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/dock-magnification.png">
-    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Safari, Mail, Messages, Music, and Notes, then the Weather, Clock, Stocks, and Focus Timer widgets, a Downloads folder, and the Trash.">
+    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Safari, Mail, Messages, and Music, then the Weather, Clock, and Stocks widgets, a Downloads folder, and the Trash.">
   </picture>
 </p>
 
@@ -36,16 +37,19 @@ what's playing. Keep it beside Apple's Dock, or have it hide Apple's while it ru
 
 ## Install
 
-OpenDock is an early preview for macOS 15 or later, on Apple silicon and Intel.
+OpenDock is in beta. It needs macOS 15 or later and runs on Apple silicon and Intel.
 
-1. Download `OpenDock-<version>.zip` from
-   [Releases](https://github.com/newyorkcompute/opendock/releases), unzip it, and move
-   `OpenDock.app` to your Applications folder. If no release is listed yet,
+1. Download `OpenDock-<version>.zip` from the newest version on the
+   [Releases page](https://github.com/newyorkcompute/opendock/releases), unzip it, and move
+   `OpenDock.app` to your Applications folder. You can also
    [build it from source](#build-and-run).
 2. Open it. It isn't notarized by Apple yet, so macOS blocks it the first time: dismiss the
    warning, go to **System Settings > Privacy & Security**, scroll down, and click **Open
    Anyway**.
 3. Look for the dock icon in the menu bar. Settings, profiles, and Quit are there.
+
+A beta can update itself to the first full release, but not to another beta. Until that release
+is out, **Check for Updates…** won't find anything, so look at the Releases page for new betas.
 
 To check first that the zip was built by this repo's CI, run
 `gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
@@ -56,11 +60,11 @@ To check first that the zip was built by this repo's CI, run
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/dock-hover-mail.png" alt="The pointer over Mail: Mail and its neighbors are magnified, and a Mail label floats above it."></td>
-    <td width="50%"><img src="docs/assets/dock-hover-end.png" alt="The pointer over the Downloads folder near the end of the dock: Downloads and the Trash are magnified, with a Downloads label above. The Focus Timer widget sits beside them."></td>
+    <td width="50%"><img src="docs/assets/dock-hover-widget.png" alt="The pointer over the Weather widget: its tile is a little larger, with a Weather label above. Music and the Clock widget beside it are magnified too."></td>
   </tr>
   <tr>
     <td>Icons near the pointer grow with a smooth falloff and push their neighbors aside.</td>
-    <td>Widgets grow too, a little less, and slide out of the way.</td>
+    <td>Widgets grow too, a little less, and their text stays sharp.</td>
   </tr>
 </table>
 
@@ -120,12 +124,16 @@ To check first that the zip was built by this repo's CI, run
 ## Widgets
 
 <p align="center">
-  <img src="docs/assets/dock-widgets-live.png" width="820" alt="Four widget tiles in the dock: Weather with 60° and rain in New York, Stocks with Apple's price and a chart of the day, Network with download and upload speeds, and System Activity with 17% CPU and rings for memory and disk.">
-  <img src="docs/assets/dock-widgets-time.png" width="820" alt="Five widget tiles in the dock: Focus Timer at 25:00, Countdown with 7 days and 15 hours to New Year, Time Progress with bars for the year, month and day, a yellow Sticky Note that says Ship it! Then take a nap, and AirDrop.">
+  <img src="docs/assets/dock-widgets-live.png" width="820" alt="Four widget tiles in the dock: Weather with 41° and clouds in New York, Stocks with Apple's price and a chart of the day, Network with download and upload speeds, and System Activity with 8% CPU and rings for memory and disk.">
+  <img src="docs/assets/dock-widgets-time.png" width="820" alt="Five widget tiles in the dock: Focus Timer at 25:00, Countdown with 4 days and 2 hours to New Year, Time Progress with bars for the year, month and day, a yellow Sticky Note that says Ship it! Then take a nap, and AirDrop.">
 </p>
 
 Widgets are small live tiles that sit in the dock next to your apps. Click one to open a
 popover with more detail. Each widget has its own options in Settings > Dock Items.
+
+<p align="center">
+  <img src="docs/assets/widget-popover.png" width="381" alt="The Weather widget's popover for New York: 41° and overcast, feels like 35°, the next hours, and a 4-day forecast with rain and snow showers.">
+</p>
 
 Built in: Clock, Calendar, Weather, Reminders, Now Playing, Stocks, Battery, System Activity,
 Network, Focus Timer, Countdown, Stopwatch, Alarm, Time Progress, Sticky Note, Shortcuts, and
@@ -241,9 +249,9 @@ Nothing is recorded or saved. Allowing Screen Recording may need a restart of Op
 
 In Settings > Profiles > Focus, pick a profile for each Focus mode (Work, Sleep, Do Not
 Disturb, and any you've made). When that Focus turns on, the dock switches to the profile;
-"Don't change" leaves the dock alone. This needs Full Disk Access.
-When Focus turns off, the dock goes back to the profile it showed before, or stays, as you
-choose. If you switch profiles yourself while a Focus is on, that choice stands.
+"Don't change" leaves the dock alone. When Focus turns off, the dock goes back to the profile
+it showed before, or stays, as you choose. If you switch profiles yourself while a Focus is on,
+that choice stands. This needs Full Disk Access.
 
 <details>
 <summary><b>Why this needs Full Disk Access</b></summary>
@@ -385,8 +393,8 @@ validates its saved settings against the schema, and adds it to the widget docs;
 
 ## Roadmap
 
-Tracked as [GitHub issues](https://github.com/newyorkcompute/opendock/issues); the ones
-labeled `good first issue` are self-contained. Highlights:
+What's planned next. Bugs and ideas are tracked as
+[GitHub issues](https://github.com/newyorkcompute/opendock/issues).
 
 - Notarized releases, so the first open needs no extra step
 - Clickable [scripted widgets](docs/scripted-widgets.md): scripts can draw, fetch, and store, but not react to clicks yet

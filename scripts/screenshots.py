@@ -4,13 +4,13 @@
     scripts/screenshots.py [--app build/OpenDock.app] [--out build/screenshots]
 
 Starts the app with sample layouts over a plain backdrop and captures the strip of the screen
-the dock is in: stills of each layout, and frames of the pointer moving along the dock for
-the magnification GIF. Running the CI workflow by hand keeps the pictures as an artifact; run
+the dock is in: stills of each layout, one with a widget's popover open, and frames of the
+pointer moving along the dock for the magnification GIF. Running the CI workflow by hand keeps the pictures as an artifact; run
 this on a Mac with a Retina display for pictures sharp enough to publish.
 
 The app gets a temporary home folder and the layouts use no calendars, reminders, or
 location, so your own layout isn't touched and none of your data is in the pictures. Quit your own
-OpenDock first, and leave the pointer alone while it runs, for about two minutes. The program
+OpenDock first, and leave the pointer alone while it runs, for about three minutes. The program
 you run it from needs Screen Recording and Accessibility access.
 """
 
@@ -27,7 +27,13 @@ ROOT = Path(__file__).resolve().parent.parent
 WIDGET = "com.newyorkcompute.opendock.widget."
 # Height of the captured strip, in points: the dock, its magnified icons, and their labels.
 STRIP = 200
-SWEEP_FRAMES = 48
+# The same with a widget's popover open above the dock.
+POPOVER_STRIP = 620
+SWEEP_FRAMES = 96
+# Seconds before the capture: long enough for forecasts and quotes, or for the sparklines
+# that cover a minute to fill.
+SETTLE = {"widgets-live": 70}
+DEFAULT_SETTLE = 25
 
 
 def item(kind, value=None):
@@ -53,7 +59,6 @@ def layouts(home):
         app("/System/Applications/Mail.app"),
         app("/System/Applications/Messages.app"),
         app("/System/Applications/Music.app"),
-        app("/System/Applications/Notes.app"),
     ]
     end = [divider(), item("folder", {"url": (home / "Downloads").as_uri()}), item("trash")]
     weather = widget(
@@ -65,8 +70,13 @@ def layouts(home):
             weather,
             widget("clock"),
             widget("stocks", symbols="AAPL", style="single"),
-            widget("focustimer"),
         ] + end,
+        # The middle tile is the one that gets clicked.
+        "popover": [
+            widget("clock"),
+            weather,
+            widget("stocks", symbols="AAPL", style="single"),
+        ],
         "widgets-live": [
             weather,
             widget("stocks", symbols="AAPL", style="single"),
@@ -89,8 +99,10 @@ def write_layout(home, items):
         "version": 2,
         "profiles": [profile],
         "activeProfileID": profile["id"],
-        # Badges would show real unread counts.
-        "settings": {"iconSize": 56, "showBadges": False, "showRunningApps": False},
+        # Badges, running apps and minimized windows would show what's really on this Mac.
+        "settings": {
+            "iconSize": 56, "showBadges": False, "showRunningApps": False, "showMinimizedWindows": False,
+        },
         "hasSeenWelcome": True,
     }
     folder = home / "Library/Application Support/com.newyorkcompute.opendock"
@@ -118,10 +130,10 @@ def main():
         x, y, width, height, scale = map(int, run_helper("display").split())
         print(f"display: {width}x{height} at {scale}x")
         bottom = y + height
-        strip = f"{x},{bottom - STRIP},{width},{STRIP}"
 
-        def capture(name):
+        def capture(name, tall=STRIP):
             path = options.out / f"{name}.png"
+            strip = f"{x},{bottom - tall},{width},{tall}"
             subprocess.run(["screencapture", "-x", "-C", "-R", strip, str(path)], check=True)
 
         backdrop = subprocess.Popen([str(helper), "backdrop"])
@@ -134,11 +146,15 @@ def main():
                     # Foundation reads this instead of the account's home folder.
                     env={**os.environ, "CFFIXED_USER_HOME": str(home)})
                 try:
-                    # Long enough for forecasts, quotes, and a minute's sparkline to begin.
-                    time.sleep(25)
+                    time.sleep(SETTLE.get(name, DEFAULT_SETTLE))
                     if process.poll() is not None:
                         raise SystemExit(f"OpenDock exited with status {process.returncode}")
-                    capture(name)
+                    if name == "popover":
+                        run_helper("move", x + width / 2, bottom - 45)
+                        time.sleep(1)
+                        run_helper("click", x + width / 2, bottom - 45)
+                        time.sleep(3)
+                    capture(name, POPOVER_STRIP if name == "popover" else STRIP)
                     if name == "dock":
                         (options.out / "sweep").mkdir(exist_ok=True)
                         for frame in range(SWEEP_FRAMES):
