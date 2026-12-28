@@ -10,7 +10,6 @@ struct ScriptedTileView: View {
     let instance: WidgetInstance
 
     @Environment(\.dockIconSize) private var iconSize
-    @Environment(\.dockWidgetScale) private var scale
     @Environment(\.dockEdge) private var edge
     @Environment(\.dockIsVisible) private var isVisible
     @Environment(\.widgetUpdateSettings) private var updater
@@ -32,8 +31,8 @@ struct ScriptedTileView: View {
         let key = RunKey(
             packageID: packageID, revision: package?.revision, settings: instance.settings, compact: edge.isVertical,
             visible: isVisible)
-        // The tile's `minWidth` is in icon widths at rest; WidgetTile scales it by the magnification.
-        WidgetTile(minWidth: model.tile?.minWidth.map { $0 * iconSize / scale }) {
+        // The script gives `minWidth` in icon widths.
+        WidgetTile(minWidth: model.tile?.minWidth.map { $0 * iconSize }) {
             content(packageID: packageID, package: package)
         }
         // effect: the script runs only while its tile is drawn, and starts over when its input changes.

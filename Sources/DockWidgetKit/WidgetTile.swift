@@ -12,7 +12,6 @@ import SwiftUI
 /// `WidgetSecondaryText` do).
 public struct WidgetTile<Content: View>: View {
     @Environment(\.dockIconSize) private var iconSize
-    @Environment(\.dockWidgetScale) private var scale
     @Environment(\.dockEdge) private var edge
 
     private let minWidth: Double?
@@ -22,6 +21,7 @@ public struct WidgetTile<Content: View>: View {
     /// - Parameters:
     ///   - minWidth: The tile's least length along the dock, so it doesn't change size as
     ///     its content does: its width on the bottom edge, its height on a side.
+    ///     Work it out from `dockIconSize`, which includes the magnification, so it grows with the tile.
     ///   - fill: What to paint the tile with instead of the standard faint surface, for a
     ///     tile that is a colored object in its own right, such as a sticky note.
     public init(minWidth: Double? = nil, fill: AnyShapeStyle? = nil, @ViewBuilder content: () -> Content) {
@@ -43,7 +43,7 @@ public struct WidgetTile<Content: View>: View {
 
     @ViewBuilder
     private var sized: some View {
-        let minLength = minWidth.map { CGFloat($0 * scale) }
+        let minLength = minWidth.map { CGFloat($0) }
         if edge.isVertical {
             content
                 .padding(.vertical, WidgetMetrics.verticalPadding(for: iconSize))
