@@ -89,6 +89,13 @@ struct DockSurfaceView: View {
     @Environment(DockStore.self) private var store
     @Environment(DockShellState.self) private var shellState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    /// Whether `DockMaterialBackground` draws clear glass.
+    private var isClearGlass: Bool {
+        guard #available(macOS 26.0, *) else { return false }
+        return store.settings.material == .glass && !reduceTransparency
+    }
 
     var body: some View {
         let metrics = DockRowMetrics(settings: controller.fittedSettings)
@@ -184,6 +191,7 @@ struct DockSurfaceView: View {
             )
             .dockLayoutRole(.label)
         }
+        .environment(\.dockIsClearGlass, isClearGlass)
         // Running and recent apps come and go with the same animation; one value covers both
         // sections (and the Trash), so an app moving from one to the other is a single change.
         .animationRespectingReduceMotion(
@@ -204,10 +212,11 @@ struct DockSurfaceView: View {
         DockMaterialBackground(material: store.settings.material, cornerRadius: cornerRadius)
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                    .strokeBorder(.white.opacity(isClearGlass ? 0 : 0.12), lineWidth: 0.5)
                     .allowsHitTesting(false)
             }
-            .shadow(color: .black.opacity(0.28), radius: 14, y: 6)
+            // Clear glass draws its own edge, and Apple's Dock has no shadow around it.
+            .shadow(color: .black.opacity(isClearGlass ? 0 : 0.28), radius: 14, y: 6)
             // The glass fill isn't hit-testable on its own; make the whole surface a target
             // so right-click lands on the padding, not just on items.
             .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -443,7 +452,9 @@ struct DockMaterialBackground: View {
             switch material {
             case .glass:
                 if #available(macOS 26.0, *) {
-                    shape.fill(.clear).glassEffect(.regular, in: shape)
+                    // Like Apple's Dock, which keeps the wallpaper's colors; regular glass turns
+                    // them milky. The dimming takes back some of the white that clear glass adds.
+                    shape.fill(.black.opacity(0.08)).glassEffect(.clear, in: shape)
                 } else {
                     frosted(shape)
                 }

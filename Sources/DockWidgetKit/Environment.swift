@@ -17,6 +17,10 @@ public extension EnvironmentValues {
     /// and tiles stack their content rather than lining it up (see `WidgetTile`).
     @Entry var dockEdge: DockSettings.Edge = .bottom
 
+    /// True when the dock behind the tiles is clear glass, which shows the wallpaper almost
+    /// unchanged. Tiles then need a surface that keeps their text readable (see `WidgetTile`).
+    @Entry var dockIsClearGlass: Bool = false
+
     /// False while nobody can see the dock: it's hidden off-screen, a full-screen app covers
     /// it, or the displays are asleep. Widgets should pause expensive polling and animations
     /// when this is false.
