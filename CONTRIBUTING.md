@@ -43,7 +43,7 @@ or SwiftUI previews.
 | `make xcodeproj` | Generate `App/OpenDock.xcodeproj` with XcodeGen (`make xcode` also opens it) |
 | `make clean` | Delete `.build`, `build`, and the generated Xcode project |
 
-Releases are cut by pushing a `v*` tag; see [RELEASING.md](RELEASING.md).
+Merging a pull request that adds a file to `.github/release-notes` publishes a release; see [RELEASING.md](RELEASING.md).
 
 ### Installing your build, and keeping its permissions
 

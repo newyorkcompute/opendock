@@ -116,6 +116,13 @@ translate them, and follow this file where they differ:
 (reproduce first, keep changes small, verify); this file covers what's specific to OpenDock.
 When a pstack skill asks for the repo's checks, run the ones under [Commands](#commands).
 
+## Releases
+
+Merging a pull request that adds `.github/release-notes/v<version>.md` publishes that version to
+everyone, with no further approval ([RELEASING.md](RELEASING.md)). Add one only when asked for a
+release, in a pull request of its own, and don't merge it unless a maintainer says to release
+that version.
+
 ## Pull requests
 
 Fill in [the PR template](.github/PULL_REQUEST_TEMPLATE.md) and follow

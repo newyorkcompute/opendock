@@ -1,15 +1,16 @@
 name: Release
 
-# Pushing a `v*` tag (e.g. v0.1.0, or v0.2.0-beta.1 for a beta) builds the
-# universal app, zips it, attests its build provenance, and publishes a GitHub Release
-# with the zip, its SHA-256, appcast.xml, and notes (scripts/release-notes.sh). Pull requests that
-# touch this workflow, and manual runs (Actions > Release > Run workflow), do the same
-# build as a dry run: the zip is uploaded as a workflow artifact, and nothing is attested
-# or released. Pull requests build without the release keys, since nobody has reviewed their
-# code yet; ci.yml tests signing with throwaway keys.
+# Merging a pull request that adds .github/release-notes/v<version>.md (e.g. v0.1.0, or
+# v0.2.0-beta.1 for a beta) builds the universal app, zips it, attests its build provenance, and
+# publishes a GitHub Release with the zip, its SHA-256, appcast.xml, and notes
+# (scripts/release-notes.sh). Publishing creates the `v*` tag on the merge commit. Other merges
+# release nothing. Pull requests that touch this workflow, and manual runs (Actions > Release >
+# Run workflow), do the same build as a dry run: the zip is uploaded as a workflow artifact, and
+# nothing is attested or released. Pull requests build without the release keys, since nobody has
+# reviewed their code yet; ci.yml tests signing with throwaway keys.
 #
-# The keys are secrets of the `release` environment, which only `v*` tags and main can use, and
-# only once a reviewer approves the run. Manual runs on other branches build without them.
+# The keys are secrets of the `release` environment, which only main can use. Manual runs on
+# other branches build without them.
 #
 # Signing and notarization run only when their secrets exist (see RELEASING.md);
 # without them the app is signed with the self-signed certificate
@@ -19,7 +20,8 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [".github/release-notes/**"]
   pull_request:
     # Only what ci.yml doesn't run. Every pull request already builds, signs, launches, and
     # packages the app there, and a second Mac job doubles the wait when runners are scarce.
@@ -34,9 +36,9 @@ on:
         required: true
 
 concurrency:
-  group: release-${{ github.ref }}
-  # Never cancel a tag build halfway through publishing.
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  group: release-${{ github.event_name }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  # Never cancel a release halfway through publishing.
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 permissions:
   contents: read
@@ -45,12 +47,39 @@ env:
   XCODE_VERSION: ""
 
 jobs:
+  version:
+    name: Find version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      # The tag to release, or empty for a dry run or when the merge only edited old notes.
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'push'
+        with:
+          # Every tag, to compare versions.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the version this merge releases
+        id: tag
+        if: github.event_name == 'push'
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          TAG="$(scripts/release-tag.sh "$BASE")"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "${TAG:-This merge releases nothing.}" >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Build universal app
+    needs: version
+    if: github.event_name != 'push' || needs.version.outputs.tag != ''
     runs-on: macos-26
     timeout-minutes: 60
-    # Empty means no environment, so those runs don't wait for approval and get no keys.
-    environment: ${{ (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && 'release' || '' }}
+    # Empty means no environment, so those runs get no keys.
+    environment: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -69,9 +98,10 @@ jobs:
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            RAW="${GITHUB_REF_NAME#v}"
+          if [[ -n "$TAG" ]]; then
+            RAW="${TAG#v}"
           else
             RAW="${INPUT_VERSION:-0.0.0}"
           fi
@@ -159,7 +189,7 @@ jobs:
         env:
           SPARKLE_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.SPARKLE_PRIVATE_KEY || '' }}
           OPENDOCK_RELEASE_VERSION: ${{ steps.version.outputs.version }}
-          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
         run: scripts/generate-appcast.sh
 
       - name: Upload artifact
@@ -177,6 +207,7 @@ jobs:
           SIGNED: ${{ steps.signing.outputs.developer_id == 'true' }}
           NOTARIZED: ${{ steps.notarize.outcome == 'success' }}
           APPCAST: ${{ steps.appcast.outputs.signed }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           {
             echo "### OpenDock $VERSION"
@@ -190,8 +221,8 @@ jobs:
             echo "| Sparkle appcast | $APPCAST |"
             echo "| SHA-256 | \`$(cut -d' ' -f1 build/dist/*.sha256)\` |"
             echo
-            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-              echo "Publishing release $GITHUB_REF_NAME."
+            if [[ -n "$TAG" ]]; then
+              echo "Publishing release $TAG."
             else
               echo "Dry run: the zip is attached to this run as an artifact; no release was created."
             fi
@@ -205,8 +236,8 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [version, build]
+    if: github.event_name == 'push' && needs.version.outputs.tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -232,6 +263,7 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
           VERSION: ${{ needs.build.outputs.version }}
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
           NOTARIZED: ${{ needs.build.outputs.notarized }}
@@ -252,13 +284,12 @@ jobs:
             fi
           fi
           scripts/release-notes.sh "$VERSION" dist > "$RUNNER_TEMP/notes.md"
-          # Without written notes, list the merged pull requests.
-          if [[ ! -f ".github/release-notes/v$VERSION.md" ]]; then FLAGS+=(--generate-notes); fi
           ASSETS=("dist/$ZIP" "dist/$ZIP.sha256")
           if [[ -f dist/appcast.xml ]]; then ASSETS+=("dist/appcast.xml"); fi
-          gh release create "$GITHUB_REF_NAME" "${ASSETS[@]}" \
+          # Creates the tag too, on the commit that was built.
+          gh release create "$TAG" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
+            --target "$GITHUB_SHA" \
             --title "OpenDock $VERSION by New York Compute" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "${FLAGS[@]}"

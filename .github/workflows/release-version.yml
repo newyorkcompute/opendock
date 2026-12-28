@@ -1,0 +1,41 @@
+name: Release version
+
+# On a pull request that adds release notes, says which version merging it releases, and fails
+# if that version can't be released. release.yml does the release after the merge.
+
+on:
+  pull_request:
+    paths:
+      - .github/release-notes/**
+      - .github/workflows/release-version.yml
+      - scripts/release-tag.sh
+
+concurrency:
+  group: release-version-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Every tag, to compare versions.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the version to release
+        run: |
+          # The pull request is checked out merged, so its first parent is the base branch.
+          TAG="$(scripts/release-tag.sh HEAD^1)"
+          if [[ -n "$TAG" ]]; then
+            echo "::notice title=Release::Merging this pull request releases $TAG."
+            echo "Merging this pull request releases **$TAG**." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Merging this pull request releases nothing." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
