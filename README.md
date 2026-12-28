@@ -51,8 +51,7 @@ OpenDock is in beta. It needs macOS 15 or later and runs on Apple silicon and In
 3. Look for the dock icon in the menu bar. Settings, profiles, and Quit are there.
 
 OpenDock looks for a new version about once a day and offers to install it, betas included. To
-look right away, choose **Check for Updates…** in the menu bar menu. In `0.1.0-beta.1` that shows
-an error until the next version is out.
+look right away, choose **Check for Updates…** in the menu bar menu.
 
 To check first that the zip was built by this repo's CI, run
 `gh attestation verify OpenDock-*.zip --repo newyorkcompute/opendock`
