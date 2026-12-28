@@ -14,6 +14,7 @@ public struct WidgetTile<Content: View>: View {
     @Environment(\.dockIconSize) private var iconSize
     @Environment(\.dockEdge) private var edge
     @Environment(\.dockIsClearGlass) private var isClearGlass
+    @Environment(\.colorScheme) private var colorScheme
 
     private let minWidth: Double?
     private let fill: AnyShapeStyle?
@@ -43,10 +44,11 @@ public struct WidgetTile<Content: View>: View {
     }
 
     /// Faint on a dock that's already light or dark. On clear glass the wallpaper can be any
-    /// color, so the tile is tinted away from the text's color instead of toward it.
+    /// color, so the tile is tinted away from the text's color instead of toward it. Dark mode
+    /// needs more of it: over a white window, a lighter tint ends up as bright as red and blue text.
     private var standardFill: AnyShapeStyle {
         isClearGlass
-            ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor).opacity(0.4))
+            ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.7 : 0.4))
             : AnyShapeStyle(.primary.opacity(0.06))
     }
 
