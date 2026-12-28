@@ -107,8 +107,9 @@ The tag rule (**Settings > Rules**) stops everyone but repository admins from mo
 Until the project has an Apple Developer ID, releases are **not notarized**, so Gatekeeper
 blocks them on first launch. Users have to either:
 
-- open it once, dismiss the warning, then click **Open Anyway** in **System Settings >
-  Privacy & Security** (macOS 15 removed the older right-click > **Open** shortcut), or
+- open it once, click **Done** in the warning, click **Open Anyway** in **System Settings >
+  Privacy & Security**, then click it again in the second warning and use Touch ID or a
+  password (macOS 15 removed the older right-click > **Open** shortcut), or
 - remove the quarantine flag: `xattr -dr com.apple.quarantine /Applications/OpenDock.app`.
 
 The release notes of unnotarized builds say this automatically. Users can

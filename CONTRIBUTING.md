@@ -297,6 +297,8 @@ Dockset's (or any other app's) icons, artwork, or marketing copy.
 - We squash-merge every pull request, so the PR title becomes the commit message on `main`.
   Write it as a short summary in the imperative mood, for example "Add a Weather widget".
   You don't need to tidy up your branch's individual commits.
+- Only maintainers can merge. One will read your change before it goes in, and may ask for changes
+  or decide it isn't a fit.
 - Expect review comments. Pushing follow-up commits to the same branch is fine.
 
 ## AI-assisted contributions

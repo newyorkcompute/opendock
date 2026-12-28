@@ -34,8 +34,9 @@ if [[ "${NOTARIZED:-}" != true ]]; then
     cat <<'EOF'
 > [!IMPORTANT]
 > This build is not notarized by Apple, so macOS blocks it on first launch.
-> Open it once, dismiss the warning, then click **Open Anyway** in
-> **System Settings > Privacy & Security**, or run:
+> Open it once and click **Done** in the warning, not the blue **Move to Trash**. Then click
+> **Open Anyway** in **System Settings > Privacy & Security**, click **Open Anyway** again in
+> the second warning, and use Touch ID or an administrator's password. Or run:
 >
 > ```sh
 > xattr -dr com.apple.quarantine /Applications/OpenDock.app
