@@ -15,7 +15,8 @@ Release with the zip, its SHA-256 checksum, and [notes](#release-notes).
    git push origin v0.1.0
    ```
 
-   A tag with a suffix, like `v0.2.0-beta.1`, publishes a pre-release.
+   A tag with a suffix, like `v0.2.0-beta.1`, publishes a beta. Who is offered it depends on
+   whether there's a full release yet: see [Betas](#betas).
 3. Open the run under **Actions > Release** and approve it with **Review deployments**. It
    waits for that before it can use the [release keys](#where-the-keys-are-stored). When it
    finishes, the release appears under **Releases** with `OpenDock-<version>.zip` and
@@ -173,9 +174,7 @@ screen it briefly uses a normal activation policy so that window can appear, the
 to having no Dock icon.
 
 `SUFeedURL` is `https://github.com/newyorkcompute/opendock/releases/latest/download/appcast.xml`,
-which is the `appcast.xml` asset on the latest non-prerelease. Pre-release tags still upload
-an appcast, but GitHub's `latest` URL skips pre-releases, so stable installs are not offered
-a beta. The private EdDSA key is never committed. `SUPublicEDKey` is stamped at build time,
+which is the `appcast.xml` asset on the release GitHub marks as the latest. The private EdDSA key is never committed. `SUPublicEDKey` is stamped at build time,
 together with `SURequireSignedFeed` and `SUVerifyUpdateBeforeExtraction`: installed copies only
 accept an `appcast.xml` signed with the same key, so someone who can change a release's files
 can't point them at an older version or other release notes. Don't edit `appcast.xml` by hand;
@@ -185,6 +184,19 @@ The app is not sandboxed, so Sparkle's Installer and Downloader XPC services sta
 (`SUEnableInstallerLauncherService` and `SUEnableDownloaderService` are not set). The
 framework still ships with `Autoupdate`, `Updater.app`, and those XPC services inside it;
 `scripts/build-app.sh` copies and signs them.
+
+### Betas
+
+GitHub never picks a pre-release as the latest release, so the workflow decides by whether
+there's a full release (a tag without a suffix) yet:
+
+- **Before the first full release,** a beta is published as the latest release. Everyone on an
+  older beta is offered it.
+- **After it,** a beta is published as a pre-release. Nobody is offered it, and people who
+  download it are offered the next full release, but not another beta.
+
+Don't tick **Set as a pre-release** on a beta from before the first full release: with no other
+latest release, installed copies have no feed to read, and **Check for Updates…** shows an error.
 
 ### Generate the key pair once
 

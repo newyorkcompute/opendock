@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a `v*` tag (e.g. v0.1.0, or v0.2.0-beta.1 for a pre-release) builds the
+# Pushing a `v*` tag (e.g. v0.1.0, or v0.2.0-beta.1 for a beta) builds the
 # universal app, zips it, attests its build provenance, and publishes a GitHub Release
 # with the zip, its SHA-256, appcast.xml, and notes (scripts/release-notes.sh). Pull requests that
 # touch this workflow, and manual runs (Actions > Release > Run workflow), do the same
@@ -237,9 +237,21 @@ jobs:
           NOTARIZED: ${{ needs.build.outputs.notarized }}
         run: |
           ZIP="OpenDock-$VERSION.zip"
-          scripts/release-notes.sh "$VERSION" dist > "$RUNNER_TEMP/notes.md"
           FLAGS=()
-          if [[ "$PRERELEASE" == true ]]; then FLAGS+=(--prerelease); fi
+          if [[ "$PRERELEASE" == true ]]; then
+            # Installed copies read the feed of GitHub's latest release, which is never a
+            # pre-release. Until there's a full release, betas are the latest release, so people
+            # on one are offered the next.
+            FULL_RELEASES="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+              --jq '.[] | select((.draft or (.tag_name | contains("-"))) | not) | .tag_name')"
+            if [[ -n "$FULL_RELEASES" ]]; then
+              FLAGS+=(--prerelease)
+            else
+              FLAGS+=(--latest)
+              PRERELEASE=false
+            fi
+          fi
+          scripts/release-notes.sh "$VERSION" dist > "$RUNNER_TEMP/notes.md"
           # Without written notes, list the merged pull requests.
           if [[ ! -f ".github/release-notes/v$VERSION.md" ]]; then FLAGS+=(--generate-notes); fi
           ASSETS=("dist/$ZIP" "dist/$ZIP.sha256")
