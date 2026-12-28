@@ -4,7 +4,7 @@
 #   scripts/release-notes.sh <version> <dist-dir>
 #
 #   GITHUB_REPOSITORY  owner/name, for the verification command.
-#   PRERELEASE         "true" for a version with a suffix, like 0.2.0-beta.1.
+#   PRERELEASE         "true" when GitHub marks the release as a pre-release.
 #   NOTARIZED          "true" when Apple notarized the build.
 #
 # .github/release-notes/v<version>.md, when there is one, says what's in the release.
@@ -44,9 +44,9 @@ if [[ "${NOTARIZED:-}" != true ]]; then
 EOF
 fi
 if [[ -f "$DIST/appcast.xml" ]]; then
-    # Installed copies read the feed of the latest full release (SUFeedURL).
+    # Installed copies read the feed of GitHub's latest release (SUFeedURL).
     if [[ "${PRERELEASE:-}" == true ]]; then
-        echo "This is a pre-release. You'll be offered the next full release as an update, but not other pre-releases. Until the first full release is out, **Check for Updates…** won't work."
+        echo "This is a pre-release. You'll be offered the next full release as an update, but not other pre-releases."
     else
         echo "Installed copies are offered this update by themselves, or from the menu bar with **Check for Updates…**."
     fi

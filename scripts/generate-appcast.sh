@@ -10,7 +10,7 @@
 # generate_appcast gets the private key, so only the copy that Swift Package Manager fetched and
 # checked against its checksum is used. Enclosure URLs point at
 # the GitHub release asset for RELEASE_TAG. GitHub's /releases/latest/download/appcast.xml
-# (SUFeedURL) then serves whichever release is the latest non-prerelease.
+# (SUFeedURL) then serves whichever release GitHub marks as the latest.
 
 set -euo pipefail
 
