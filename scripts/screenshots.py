@@ -99,8 +99,10 @@ def write_layout(home, items):
         "version": 2,
         "profiles": [profile],
         "activeProfileID": profile["id"],
-        # Badges would show real unread counts.
-        "settings": {"iconSize": 56, "showBadges": False, "showRunningApps": False},
+        # Badges, running apps and minimized windows would show what's really on this Mac.
+        "settings": {
+            "iconSize": 56, "showBadges": False, "showRunningApps": False, "showMinimizedWindows": False,
+        },
         "hasSeenWelcome": True,
     }
     folder = home / "Library/Application Support/com.newyorkcompute.opendock"
