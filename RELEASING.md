@@ -3,11 +3,11 @@
 Releases are built by the [Release workflow](.github/workflows/release.yml) on GitHub's
 macOS runner. Pushing a `v*` tag builds a universal (Apple silicon + Intel) `OpenDock.app`,
 zips it, attests the zip's [build provenance](#verifying-a-download), and publishes a GitHub
-Release with the zip, its SHA-256 checksum, and auto-generated notes.
+Release with the zip, its SHA-256 checksum, and [notes](#release-notes).
 
 ## Cutting a release
 
-1. Make sure `main` is green in CI.
+1. Make sure `main` is green in CI and has the [release notes](#release-notes).
 2. Tag the commit and push the tag:
 
    ```sh
@@ -24,6 +24,15 @@ Release with the zip, its SHA-256 checksum, and auto-generated notes.
 The tag sets `CFBundleShortVersionString` (`v0.2.0-beta.1` becomes `0.2.0`; the suffix only
 appears in the zip name and the release title). `CFBundleVersion` is the commit count, so it
 only ever goes up.
+
+Update checks compare `CFBundleVersion`, so don't tag a full release on the same commit as its
+beta: people on the beta wouldn't be offered it.
+
+### Release notes
+
+Say what's in a release in `.github/release-notes/<tag>.md`, such as `v0.1.0-beta.1.md`, before
+you tag it. `scripts/release-notes.sh` adds how to install and verify it. Without that file, the
+release lists the pull requests merged since the last one.
 
 ### Dry runs
 
