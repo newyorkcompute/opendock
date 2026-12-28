@@ -12,7 +12,7 @@ import Testing
 struct MagnifiedTileTests {
     /// Widgets that ask this Mac and the network for nothing while the dock is hidden, as it is
     /// here, with settings that change how their tiles are laid out.
-    private static let instances: [WidgetInstance] =
+    private nonisolated static let instances: [WidgetInstance] =
         [
             (BuiltInWidgetID.stocks, [:]),
             (BuiltInWidgetID.stocks, ["showChart": "false"]),
