@@ -1,39 +1,50 @@
 # Releasing OpenDock
 
 Releases are built by the [Release workflow](.github/workflows/release.yml) on GitHub's
-macOS runner. Pushing a `v*` tag builds a universal (Apple silicon + Intel) `OpenDock.app`,
+macOS runner. Merging a pull request that adds a version's [release notes](#release-notes) tags
+the merge commit, and the tag builds a universal (Apple silicon + Intel) `OpenDock.app`,
 zips it, attests the zip's [build provenance](#verifying-a-download), and publishes a GitHub
-Release with the zip, its SHA-256 checksum, and [notes](#release-notes).
+Release with the zip, its SHA-256 checksum, and those notes.
 
 ## Cutting a release
 
-1. Make sure `main` is green in CI and has the [release notes](#release-notes).
-2. Tag the commit and push the tag:
+1. Open a pull request that adds `.github/release-notes/v<version>.md`, such as `v0.1.0.md`. Its
+   **Check version** check says which version merging it releases, and fails if that version
+   isn't newer than every version so far.
 
-   ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-
-   A tag with a suffix, like `v0.2.0-beta.1`, publishes a beta. Who is offered it depends on
+   A version with a suffix, like `v0.2.0-beta.1`, is a beta. Who is offered it depends on
    whether there's a full release yet: see [Betas](#betas).
-3. Open the run under **Actions > Release** and approve it with **Review deployments**. It
-   waits for that before it can use the [release keys](#where-the-keys-are-stored). When it
-   finishes, the release appears under **Releases** with `OpenDock-<version>.zip` and
-   `OpenDock-<version>.zip.sha256`.
+2. Make sure `main` is green in CI, then merge it. **This publishes the release. Nothing asks
+   again.**
+
+The [Tag release workflow](.github/workflows/tag-release.yml) tags the merge commit, which starts
+the Release workflow. When that finishes, the release appears under **Releases** with
+`OpenDock-<version>.zip` and `OpenDock-<version>.zip.sha256`. No other pull request releases
+anything, and neither does editing notes that are already there.
+
+If GitHub has no free Mac, the Release run is cancelled after about 15 minutes with nothing
+published. Re-run it from its page.
+
+A repository admin can also release by pushing the tag by hand:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
 
 The tag sets `CFBundleShortVersionString` (`v0.2.0-beta.1` becomes `0.2.0`; the suffix only
 appears in the zip name and the release title). `CFBundleVersion` is the commit count, so it
 only ever goes up.
 
-Update checks compare `CFBundleVersion`, so don't tag a full release on the same commit as its
-beta: people on the beta wouldn't be offered it.
+Update checks compare `CFBundleVersion`. A release pull request adds a commit, so its build number
+is always higher than the last release's. If you tag by hand, don't tag a full release on the same
+commit as its beta: people on the beta wouldn't be offered it.
 
 ### Release notes
 
-Say what's in a release in `.github/release-notes/<tag>.md`, such as `v0.1.0-beta.1.md`, before
-you tag it. `scripts/release-notes.sh` adds how to install and verify it. Without that file, the
-release lists the pull requests merged since the last one.
+`.github/release-notes/<tag>.md`, such as `v0.1.0-beta.1.md`, says what's in a release.
+`scripts/release-notes.sh` adds how to install and verify it. A tag pushed by hand without that
+file lists the pull requests merged since the last release.
 
 ### Dry runs
 
@@ -44,7 +55,7 @@ every pull request, except notarizing, which needs a manual run or a tag. A dry 
 same build and uploads the zip and checksum as a workflow artifact instead of creating a
 release. It doesn't attest the zip, so only released zips have attestations.
 
-A manual run on `main` uses the release keys, so it waits for approval like a release does.
+A manual run on `main` uses the release keys.
 Runs on other branches, and pull requests, build an ad-hoc signed app without the keys.
 
 ## Verifying a download
@@ -94,9 +105,25 @@ make dist
 ### Where the keys are stored
 
 The signing, notarization, and Sparkle keys are secrets of the `release` environment
-(**Settings > Environments > release**). Only `v*` tags and `main` can use it, and a reviewer
-has to approve each run. Don't save them as repository secrets: any workflow on any branch
-can read those. Only repository admins can create or move `v*` tags.
+(**Settings > Environments > release**). Only `v*` tags and `main` can use it, and runs don't
+wait for approval, so merging to `main` is what protects the keys: read changes to workflows and
+build scripts with that in mind. Don't save them as repository secrets: any workflow on any
+branch can read those.
+
+Only repository admins and one deploy key can create or move `v*` tags. The deploy key's private
+half is the secret `RELEASE_TAG_KEY` in the same environment. To replace it, on a Mac signed in
+to `gh` as an admin:
+
+```sh
+KEYS="$(mktemp -d)"
+ssh-keygen -q -t ed25519 -N "" -C "OpenDock release tags" -f "$KEYS/key"
+gh repo deploy-key add "$KEYS/key.pub" --allow-write --title "Release tags" --repo newyorkcompute/opendock
+gh secret set RELEASE_TAG_KEY --env release --repo newyorkcompute/opendock < "$KEYS/key"
+rm -r "$KEYS"
+```
+
+Then delete the old key under **Settings > Deploy keys**. The tag rule (**Settings > Rules**) lets
+every deploy key with write access through, so don't add others.
 
 ### First launch
 
