@@ -41,10 +41,11 @@ struct MagnifiedTileTests {
             // A widget's peak at the smallest, default, and largest magnification.
             for scale in [1.12, 1.3, 1.6] {
                 let magnified = length(of: tile, iconSize: iconSize, scale: scale, edge: edge)
-                // Text is measured in whole points, so a tile can be a little off. The gap
-                // between items is 6 points or more.
+                // Text sizes are rounded, so a tile can grow a few points more than its share. It
+                // may take half of its slot's gap (`DockRowMetrics.spacing`), a quarter on each side.
+                let gap = max(6, iconSize * 0.14) * scale
                 #expect(
-                    magnified <= resting * scale + 3,
+                    magnified <= resting * scale + gap / 2,
                     "\(resting) points at rest and \(magnified) at \(scale)x, with \(iconSize)-point icons")
             }
         }
