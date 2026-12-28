@@ -58,6 +58,10 @@ public final class DockShellState {
     /// drag is first heard of. Nil when the press wasn't on an item.
     @ObservationIgnored var pressedItem: (id: DockRowItemID, grabOffset: CGPoint)?
 
+    /// The row item the mouse button is down on, which its icon shows by darkening. Unlike
+    /// `pressedItem`, it's over as soon as the button is up or a drag begins.
+    var highlightedItemID: DockRowItemID?
+
     /// Where on the dragged item it was picked up: its center relative to the pointer, in
     /// the layout's coordinates, for placing the "Remove" label and the poof on the icon.
     @ObservationIgnored var dragGrabOffset: CGPoint = .zero

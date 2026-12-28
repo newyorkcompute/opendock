@@ -56,10 +56,8 @@ extension DockController {
         switch change {
         case .armed:
             // The row closes up over the item's slot: it's leaving.
-            withAnimation(.dockDropGap) {
-                shellState.dropGap.open = 0
-                overlay.state.isArmed = true
-            }
+            animateIfMotionAllowed(.dockDropGap) { shellState.dropGap.open = 0 }
+            withAnimation(.dockDropGap) { overlay.state.isArmed = true }
         case .disarmed:
             reopenGap(for: dragged)
             withAnimation(.dockDropGap) { overlay.state.isArmed = false }
@@ -154,7 +152,7 @@ extension DockController {
     /// Open the gap in the dragged item's own slot again, after a removal closed it.
     private func reopenGap(for dragged: DockRowItemID) {
         guard let index = homeIndex(of: dragged) else { return }
-        withAnimation(.dockDropGap) {
+        animateIfMotionAllowed(.dockDropGap) {
             shellState.dropGap.position = CGFloat(index)
             shellState.dropGap.open = 1
         }

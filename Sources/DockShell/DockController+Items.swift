@@ -199,14 +199,22 @@ extension DockController {
     }
 
     /// The mouse button went down at `location` in one of the app's windows: remember the row
-    /// item it's on, if any, in case this starts a drag.
-    func notePress(inWindow windowNumber: Int, at location: NSPoint) {
+    /// item it's on, if any, in case this starts a drag, and darken it unless the press opens a menu.
+    func notePress(inWindow windowNumber: Int, at location: NSPoint, opensMenu: Bool) {
         shellState.pressedItem = nil
+        shellState.highlightedItemID = nil
         guard let panel, panel.windowNumber == windowNumber,
             let point = layoutPoint(fromScreen: panel.convertPoint(toScreen: location)),
             let id = shellState.geometry.anyItem(at: point)
         else { return }
         shellState.pressedItem = (id, grabOffset(of: id, at: point))
+        if !opensMenu { shellState.highlightedItemID = id }
+    }
+
+    /// The mouse button came up, wherever that was.
+    func noteRelease() {
+        guard shellState.highlightedItemID != nil else { return }
+        shellState.highlightedItemID = nil
     }
 
     /// The center of `id` relative to `location`, both in the layout's coordinates.
@@ -228,6 +236,8 @@ extension DockController {
         else { return false }
         // The gap opens in the item's own slot, so nothing moves until the pointer does.
         shellState.draggingRowID = id
+        // The drag takes the mouse button's release with it.
+        shellState.highlightedItemID = nil
         shellState.rowPlacement = .home(index)
         shellState.dropGap = DockDropGap(position: CGFloat(index), open: 1, width: slot.width, growth: slot.growth)
         shellState.hoveredItemID = nil
@@ -297,7 +307,7 @@ extension DockController {
             return
         }
         guard shellState.dropGap.position != target || shellState.dropGap.open != 1 else { return }
-        withAnimation(.dockDropGap) {
+        animateIfMotionAllowed(.dockDropGap) {
             shellState.dropGap.position = target
             shellState.dropGap.open = 1
         }
@@ -317,12 +327,12 @@ extension DockController {
             if !shellState.dragOffRemoval.isArmed, let index = homeIndex(of: dragged),
                 shellState.dropGap.position != CGFloat(index)
             {
-                withAnimation(.dockDropGap) { shellState.dropGap.position = CGFloat(index) }
+                animateIfMotionAllowed(.dockDropGap) { shellState.dropGap.position = CGFloat(index) }
             }
             dragOffBegan()
             watchForDragEnd()
         } else if shellState.dropGap.open != 0 {
-            withAnimation(.dockDropGap) { shellState.dropGap.open = 0 }
+            animateIfMotionAllowed(.dockDropGap) { shellState.dropGap.open = 0 }
         }
     }
 

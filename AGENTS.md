@@ -24,6 +24,7 @@ Don't commit a generated project or add an Xcode project of your own.
 | `App/Resources` | `Info.plist`, entitlements, app icon. |
 | `App/project.yml` | XcodeGen spec for the generated `App/OpenDock.xcodeproj`. Mirrors the upcoming features and main-actor default isolation from `Package.swift`; new modules go in `Package.swift`'s `appModules` only. |
 | `Tests/DockCoreTests`, `Tests/SystemServicesTests`, `Tests/WidgetTests`, `Tests/ScriptedWidgetTests`, `Tests/DockShellTests` | Unit tests. `WidgetTests` also checks `docs/widgets.md` against the widget schemas. `ScriptedWidgetTests` covers the runtime; the tests that run JavaScript sit behind `#if canImport(JavaScriptCore)`. |
+| `.agents/skills` | Third-party design and Swift skills for coding agents, linked from `.claude/skills`. See [Motion](#motion). |
 | `scripts/` | `build-app.sh` wraps the SwiftPM binary into `build/OpenDock.app`. `docker-swift.sh` runs lint and the portable tests on Linux. |
 
 ## Commands
@@ -88,6 +89,26 @@ App logs: `log stream --predicate 'subsystem == "com.newyorkcompute.opendock"' -
   macOS 26 API behind `if #available(macOS 26, *)`, with a frosted-material fallback.
 
 CONTRIBUTING's [code conventions](CONTRIBUTING.md#code-conventions) cover the rest.
+
+## Motion
+
+`.agents/skills` holds Emil Kowalski's animation and design skills. Use `emil-design-eng` to add
+an animation and `improve-animations` to review one. They're written mostly for the web, so
+translate them, and follow this file where they differ:
+
+- **Match Apple's Dock first.** Where its behavior is known (magnification's 130 ms ease-in-out,
+  the launch bounce, sliding on and off screen), keep it, even if a skill suggests otherwise.
+- **Curves:** the skills' strong `--ease-out` is `Animation.dockEaseOut(duration:)`, for things
+  that arrive or leave. Never ease in. Reuse the named animations (`.dockMagnify`,
+  `.dockRunningApps`, `.dockProfileSwap`, `.dockDropGap`) before adding one.
+- **Length:** under 300 ms. Hovering never waits for an animation.
+- **Interruption:** start from where things are now. Don't reset a frame or opacity that's still
+  animating.
+- **Reduce Motion:** `.animationRespectingReduceMotion` in views, `animateIfMotionAllowed` in
+  `DockController`.
+- **Cost:** hovering lays the row out on every pointer move. Don't add animated layout or
+  per-frame state to it, and don't put a `scaleEffect` on a widget tile: even at 1 it can shift
+  the tile's text by a pixel.
 
 ## Cursor and pstack
 

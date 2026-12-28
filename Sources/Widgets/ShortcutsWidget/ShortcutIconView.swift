@@ -77,7 +77,7 @@ struct ShortcutIconView: View {
                     .foregroundStyle(.white, badge.color)
                     .background(Circle().fill(.white).padding(-1))
                     .offset(x: size * 0.1, y: size * 0.1)
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
             }
         }
         .animationRespectingReduceMotion(.snappy(duration: 0.25), value: showsOutcome)

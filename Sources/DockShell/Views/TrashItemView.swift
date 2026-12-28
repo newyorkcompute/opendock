@@ -29,6 +29,7 @@ struct TrashItemView: View {
         DockBaselineStack {
             Image(nsImage: icon)
                 .dockIcon(restingSize: iconSize)
+                .dockPressFeedback(.trash)
                 .dropTargetRing(shown: shellState.isDragOverTrash, cornerRadius: iconSize * 0.22)
                 .modifier(
                     HeadShakeEffect(trigger: shellState.trashShakes, distance: reduceMotion ? 0 : iconSize * 0.12))

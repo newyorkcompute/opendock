@@ -165,6 +165,7 @@ struct AppItemView: View {
                             .font(.system(size: iconSize * 0.3))
                     }
                 }
+                .dockPressFeedback(rowID)
                 .dockBadge(badge)
                 .launchBounce(shellState.launchBounces.bounce(for: app))
         } indicator: {
@@ -217,6 +218,7 @@ struct FolderItemView: View {
         DockBaselineStack {
             Image(nsImage: AppIconProvider.shared.icon(for: folder.url))
                 .dockIcon(restingSize: iconSize)
+                .dockPressFeedback(.pinned(item.id))
                 .launchBounce(arrivalHop)
         } indicator: {
             Color.clear.frame(width: 4, height: 4) // keep baseline aligned with apps

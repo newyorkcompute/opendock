@@ -186,7 +186,7 @@ struct DockSurfaceView: View {
         }
         // Running and recent apps come and go with the same animation; one value covers both
         // sections (and the Trash), so an app moving from one to the other is a single change.
-        .animation(
+        .animationRespectingReduceMotion(
             .dockRunningApps,
             value: extras.map { DockRowItemID.running($0.id) } + recents.map { DockRowItemID.recent($0.id) }
                 + minimized.map { DockRowItemID.minimized($0.id) } + (showsTrash ? [DockRowItemID.trash] : [])
@@ -302,7 +302,7 @@ extension AnyTransition {
 }
 
 extension Animation {
-    static let dockRunningApps = Animation.easeInOut(duration: 0.25)
+    static let dockRunningApps = Animation.dockEaseOut(duration: 0.25)
 }
 
 /// Keeps the pointer "on the dock" between and above magnified icons. Nearly transparent
