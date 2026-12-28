@@ -43,9 +43,11 @@ OpenDock is in beta. It needs macOS 15 or later and runs on Apple silicon and In
    [Releases page](https://github.com/newyorkcompute/opendock/releases), unzip it, and move
    `OpenDock.app` to your Applications folder. You can also
    [build it from source](#build-and-run).
-2. Open it. It isn't notarized by Apple yet, so macOS blocks it the first time: dismiss the
-   warning, go to **System Settings > Privacy & Security**, scroll down, and click **Open
-   Anyway**.
+2. Open it. It isn't notarized by Apple yet, so macOS blocks it the first time:
+   1. In the warning, click **Done**, not the blue **Move to Trash**.
+   2. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
+   3. Click **Open Anyway** in the second warning, then use Touch ID or an administrator's
+      password.
 3. Look for the dock icon in the menu bar. Settings, profiles, and Quit are there.
 
 A beta can update itself to the first full release, but not to another beta. Until that release
