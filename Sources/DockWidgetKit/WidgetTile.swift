@@ -13,6 +13,7 @@ import SwiftUI
 public struct WidgetTile<Content: View>: View {
     @Environment(\.dockIconSize) private var iconSize
     @Environment(\.dockEdge) private var edge
+    @Environment(\.dockIsClearGlass) private var isClearGlass
 
     private let minWidth: Double?
     private let fill: AnyShapeStyle?
@@ -35,10 +36,18 @@ public struct WidgetTile<Content: View>: View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         sized
             .background(
-                shape.fill(fill ?? AnyShapeStyle(.primary.opacity(0.06)))
+                shape.fill(fill ?? standardFill)
                     .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
             )
             .clipShape(shape)
+    }
+
+    /// Faint on a dock that's already light or dark. On clear glass the wallpaper can be any
+    /// color, so the tile is tinted away from the text's color instead of toward it.
+    private var standardFill: AnyShapeStyle {
+        isClearGlass
+            ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor).opacity(0.4))
+            : AnyShapeStyle(.primary.opacity(0.06))
     }
 
     @ViewBuilder
