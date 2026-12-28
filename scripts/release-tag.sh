@@ -23,7 +23,7 @@ ADDED="$(git diff --no-renames --diff-filter=A --name-only "$BASE" "$HEAD" -- .g
 [[ "$ADDED" != *$'\n'* ]] || fail "add the notes of one version at a time, not: ${ADDED//$'\n'/, }"
 
 TAG="${ADDED#.github/release-notes/}"
-# The same versions as release.yml, which checks the tag again.
+# The same versions as release.yml, which checks the version again.
 [[ "$TAG" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?)\.md$ ]] \
     || fail "'$ADDED' isn't named after a version, like v1.2.3.md or v1.2.3-beta.1.md"
 TAG="${BASH_REMATCH[1]}"
