@@ -20,7 +20,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/dock-magnification.png">
-    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Safari, Mail, Messages, Music, and Notes, then the Weather, Clock, Stocks, and Focus Timer widgets, a Downloads folder, and the Trash.">
+    <img src="docs/assets/dock-magnification.gif" alt="The OpenDock dock. As the pointer moves along it, icons magnify with a smooth falloff, push their neighbors aside, and show a name label above the hovered item. The dock holds Finder, Safari, Mail, Messages, and Music, then the Weather, Clock, and Stocks widgets, a Downloads folder, and the Trash.">
   </picture>
 </p>
 
@@ -60,11 +60,11 @@ To check first that the zip was built by this repo's CI, run
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/dock-hover-mail.png" alt="The pointer over Mail: Mail and its neighbors are magnified, and a Mail label floats above it."></td>
-    <td width="50%"><img src="docs/assets/dock-hover-end.png" alt="The pointer over the Downloads folder near the end of the dock: Downloads and the Trash are magnified, with a Downloads label above. The Focus Timer widget sits beside them."></td>
+    <td width="50%"><img src="docs/assets/dock-hover-widget.png" alt="The pointer over the Weather widget: its tile is a little larger, with a Weather label above. Music and the Clock widget beside it are magnified too."></td>
   </tr>
   <tr>
     <td>Icons near the pointer grow with a smooth falloff and push their neighbors aside.</td>
-    <td>Folders and the Trash magnify too, and widgets slide out of the way.</td>
+    <td>Widgets grow too, a little less, and their text stays sharp.</td>
   </tr>
 </table>
 
@@ -124,12 +124,16 @@ To check first that the zip was built by this repo's CI, run
 ## Widgets
 
 <p align="center">
-  <img src="docs/assets/dock-widgets-live.png" width="820" alt="Four widget tiles in the dock: Weather with 60° and rain in New York, Stocks with Apple's price and a chart of the day, Network with download and upload speeds, and System Activity with 17% CPU and rings for memory and disk.">
-  <img src="docs/assets/dock-widgets-time.png" width="820" alt="Five widget tiles in the dock: Focus Timer at 25:00, Countdown with 7 days and 15 hours to New Year, Time Progress with bars for the year, month and day, a yellow Sticky Note that says Ship it! Then take a nap, and AirDrop.">
+  <img src="docs/assets/dock-widgets-live.png" width="820" alt="Four widget tiles in the dock: Weather with 41° and clouds in New York, Stocks with Apple's price and a chart of the day, Network with download and upload speeds, and System Activity with 8% CPU and rings for memory and disk.">
+  <img src="docs/assets/dock-widgets-time.png" width="820" alt="Five widget tiles in the dock: Focus Timer at 25:00, Countdown with 4 days and 2 hours to New Year, Time Progress with bars for the year, month and day, a yellow Sticky Note that says Ship it! Then take a nap, and AirDrop.">
 </p>
 
 Widgets are small live tiles that sit in the dock next to your apps. Click one to open a
 popover with more detail. Each widget has its own options in Settings > Dock Items.
+
+<p align="center">
+  <img src="docs/assets/widget-popover.png" width="381" alt="The Weather widget's popover for New York: 41° and overcast, feels like 35°, the next hours, and a 4-day forecast with rain and snow showers.">
+</p>
 
 Built in: Clock, Calendar, Weather, Reminders, Now Playing, Stocks, Battery, System Activity,
 Network, Focus Timer, Countdown, Stopwatch, Alarm, Time Progress, Sticky Note, Shortcuts, and
