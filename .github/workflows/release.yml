@@ -105,16 +105,13 @@ jobs:
           else
             RAW="${INPUT_VERSION:-0.0.0}"
           fi
-          # CFBundleShortVersionString must be plain integers, so a pre-release
-          # suffix only goes into the zip name and the release title.
-          if [[ ! "$RAW" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.]+)?$ ]]; then
+          if [[ ! "$RAW" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::'$RAW' is not a version like 1.2.3 or 1.2.3-beta.1"
             exit 1
           fi
           {
             echo "version=$RAW"
-            echo "bundle_version=${BASH_REMATCH[1]}"
-            echo "prerelease=$([[ -n "${BASH_REMATCH[2]}" ]] && echo true || echo false)"
+            echo "prerelease=$([[ -n "${BASH_REMATCH[1]}" ]] && echo true || echo false)"
           } | tee -a "$GITHUB_OUTPUT"
 
       - name: Select Xcode
@@ -138,20 +135,20 @@ jobs:
 
       - name: Build app
         env:
-          OPENDOCK_VERSION: ${{ steps.version.outputs.bundle_version }}
+          OPENDOCK_VERSION: ${{ steps.version.outputs.version }}
           OPENDOCK_SIGN_IDENTITY: ${{ steps.signing.outputs.identity || '-' }}
           SPARKLE_PUBLIC_ED_KEY: ${{ steps.sparkle.outputs.public_key }}
         run: scripts/build-app.sh
 
       - name: Verify app
         env:
-          BUNDLE_VERSION: ${{ steps.version.outputs.bundle_version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           APP=build/OpenDock.app
           scripts/verify-archs.sh "$APP/Contents/MacOS/OpenDock" arm64 x86_64
           ACTUAL="$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Contents/Info.plist")"
-          [[ "$ACTUAL" == "$BUNDLE_VERSION" ]] \
-            || { echo "::error::CFBundleShortVersionString is '$ACTUAL', expected '$BUNDLE_VERSION'"; exit 1; }
+          [[ "$ACTUAL" == "$VERSION" ]] \
+            || { echo "::error::CFBundleShortVersionString is '$ACTUAL', expected '$VERSION'"; exit 1; }
           echo "CFBundleShortVersionString=$ACTUAL"
           echo "CFBundleVersion=$(plutil -extract CFBundleVersion raw -o - "$APP/Contents/Info.plist")"
           codesign --verify --deep --strict --verbose=2 "$APP"

@@ -26,9 +26,9 @@ If GitHub has no free Mac, the run is cancelled after about 15 minutes with noth
 Re-run it from its page. If only the last step fails because GitHub won't create the tag, push the
 tag for that commit by hand as an admin, then re-run the failed job.
 
-The version sets `CFBundleShortVersionString` (`v0.2.0-beta.1` becomes `0.2.0`; the suffix only
-appears in the zip name and the release title). `CFBundleVersion`, which update checks compare, is
-the commit count. Each release pull request adds a commit, so it's always higher than the last
+The version, with any suffix (`0.2.0-beta.1`), becomes `CFBundleShortVersionString`, which people
+see in Settings and when they're offered an update. `CFBundleVersion`, which update checks compare,
+is the commit count. Each release pull request adds a commit, so it's always higher than the last
 release's.
 
 ### Release notes

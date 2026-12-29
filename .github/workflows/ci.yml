@@ -152,7 +152,8 @@ jobs:
       - name: Build, launch, and package like a self-signed release
         env:
           OPENDOCK_SIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
-          OPENDOCK_RELEASE_VERSION: 0.1.0
+          OPENDOCK_VERSION: 0.1.0-beta.1
+          OPENDOCK_RELEASE_VERSION: 0.1.0-beta.1
         run: |
           SPARKLE_PUBLIC_ED_KEY="$(swift scripts/sparkle-public-key.swift)"
           export SPARKLE_PUBLIC_ED_KEY
@@ -165,6 +166,8 @@ jobs:
           scripts/smoke-test.sh
           scripts/package-app.sh
           scripts/generate-appcast.sh
+          # The update window shows this, so it has to say which beta it is.
+          grep -F '<sparkle:shortVersionString>0.1.0-beta.1<' build/dist/appcast.xml
 
       - name: Save main's build for pull requests
         if: github.event_name == 'push'

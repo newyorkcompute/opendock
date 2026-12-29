@@ -5,8 +5,7 @@
 #
 # Run after scripts/build-app.sh (and scripts/notarize.sh, so the zip holds the
 # stapled app). The version in the file name comes from the bundle's
-# CFBundleShortVersionString unless OPENDOCK_RELEASE_VERSION overrides it,
-# e.g. with a pre-release suffix like 0.2.0-beta.1.
+# CFBundleShortVersionString unless OPENDOCK_RELEASE_VERSION overrides it.
 
 set -euo pipefail
 

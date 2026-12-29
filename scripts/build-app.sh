@@ -6,7 +6,7 @@
 #   scripts/build-app.sh --debug    # debug build for this Mac's architecture (fastest, for iteration)
 #
 # Environment:
-#   OPENDOCK_VERSION        CFBundleShortVersionString, e.g. 0.1.0 (default 0.1.0)
+#   OPENDOCK_VERSION        CFBundleShortVersionString, e.g. 0.1.0 or 0.2.0-beta.1 (default 0.1.0)
 #   OPENDOCK_BUILD          CFBundleVersion (default: commit count, so it only ever goes up)
 #   OPENDOCK_SIGN_IDENTITY  codesign identity: "Developer ID Application: … (TEAMID)" for
 #                           releases, or a self-signed "OpenDock Dev" certificate for
@@ -56,9 +56,10 @@ VERSION="${OPENDOCK_VERSION:-0.1.0}"
 BUILD_NUMBER="${OPENDOCK_BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 SIGN_IDENTITY="${OPENDOCK_SIGN_IDENTITY:--}"   # "-" = ad hoc
 
-# Sparkle and Launch Services compare these numerically, so keep them to dot-separated integers.
-[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] \
-    || { echo "OPENDOCK_VERSION must look like 1.2.3, got '$VERSION'" >&2; exit 1; }
+# People see this one, in Settings and when an update is offered, so it can say which beta it is.
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}(-[0-9A-Za-z.]+)?$ ]] \
+    || { echo "OPENDOCK_VERSION must look like 1.2.3 or 1.2.3-beta.1, got '$VERSION'" >&2; exit 1; }
+# Sparkle and Launch Services compare this one, so keep it to dot-separated integers.
 [[ "$BUILD_NUMBER" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] \
     || { echo "OPENDOCK_BUILD must look like 123 or 1.2.3, got '$BUILD_NUMBER'" >&2; exit 1; }
 

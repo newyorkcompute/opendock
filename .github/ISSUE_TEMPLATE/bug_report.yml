@@ -33,7 +33,7 @@ body:
     attributes:
       label: OpenDock version or commit
       description: Shown in Settings > About. If you built from source, the commit hash.
-      placeholder: 0.1.0 (42) or 35c3fb4
+      placeholder: 0.1.0-beta.3 (42) or 35c3fb4
     validations:
       required: true
 
